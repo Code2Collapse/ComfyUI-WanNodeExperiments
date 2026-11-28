@@ -1436,8 +1436,11 @@ class WanDirectorC2C:
         local_list = [p.strip() for p in (local_prompts or "").split("|") if p.strip()]
         neg_list   = [p.strip() for p in (negative_prompts or "").split("|") if p.strip()]
 
-        pos_text = (global_prompt.strip() + ". " if global_prompt.strip() else "") + \
-                   (" ".join(local_list) if local_list else global_prompt.strip())
+        # no local prompts -> the global prompt once (it was appended twice: "a cat. a cat")
+        if local_list:
+            pos_text = (global_prompt.strip() + ". " if global_prompt.strip() else "") + " ".join(local_list)
+        else:
+            pos_text = global_prompt.strip()
         if not pos_text.strip():
             pos_text = "a cinematic shot"
             warnings.append("Empty positive prompt; defaulted to 'a cinematic shot'.")
