@@ -1,5 +1,7 @@
 # ComfyUI-WanNodeExperiments (WNE)
 
+> **Recent changes (2026-11-29).** Every node now has input + output tooltips (and a mislabelled audio-loudness tooltip fixed). WanDirector no longer duplicates the global prompt when there are no local prompts. Shared theme module unified with the other packs.
+
 An R&D node pack for **Wan 2.2** (MoE DiT) — model loaders, text encoders, VAE,
 samplers, guidance experiments, long-video strategies, optical-flow temporal
 consistency, audio/lip-sync, and the **WanDirector** multi-track timeline.
