@@ -25,6 +25,7 @@ class WanVideoControlnetLoader:
 
     RETURN_TYPES = ("WANVIDEOCONTROLNET",)
     RETURN_NAMES = ("controlnet", )
+    OUTPUT_TOOLTIPS = ("Loaded Wan ControlNet model; connect to the WanVideoControlnetApply node's controlnet input.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Loads ControlNet model from 'https://huggingface.co/collections/TheDenk/wan21-controlnets-68302b430411dafc0d74d2fc'"
@@ -137,6 +138,7 @@ class WanVideoControlnetApply:
 
     RETURN_TYPES = ("WANVIDEOMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Cloned Wan video model patched with ControlNet conditioning options; connect to the sampler's model input.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 

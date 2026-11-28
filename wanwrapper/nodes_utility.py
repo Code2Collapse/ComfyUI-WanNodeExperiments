@@ -31,6 +31,7 @@ class WanVideoImageResizeToClosest:
 
     RETURN_TYPES = ("IMAGE", "INT", "INT", )
     RETURN_NAMES = ("image","width","height",)
+    OUTPUT_TOOLTIPS = ("Resized image batch snapped to the closest supported resolution; connect to encoding or preview nodes.", "Adjusted target width in pixels; connect to width inputs of encoder nodes.", "Adjusted target height in pixels; connect to height inputs of encoder nodes.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Resizes image to the closest supported resolution based on aspect ratio and max pixels, according to the original code"
@@ -74,6 +75,7 @@ class ExtractStartFramesForContinuations:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("start_frames",)
+    OUTPUT_TOOLTIPS = ("First N frames sliced from the input video sequence; connect to start_image of WanVideoImageToVideoEncode.",)
     FUNCTION = "get_start_frames"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Extracts the first N frames from a video sequence for continuations."
@@ -116,6 +118,7 @@ class WanVideoVACEStartToEndFrame:
 
     RETURN_TYPES = ("IMAGE", "MASK", )
     RETURN_NAMES = ("images", "masks",)
+    OUTPUT_TOOLTIPS = ("Prepared VACE frame sequence containing start, end, control, and empty frames; connect to input_frames of WanVideoVACEEncode.", "Corresponding conditioning mask sequence (0 for fixed reference frames, 1 for generated frames); connect to input_masks of WanVideoVACEEncode.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Helper node to create start/end frame batch and masks for VACE"
@@ -217,6 +220,7 @@ class CreateCFGScheduleFloatList:
 
     RETURN_TYPES = ("FLOAT", )
     RETURN_NAMES = ("float_list",)
+    OUTPUT_TOOLTIPS = ("Per-step CFG scale float list interpolated across the configured step range; connect to the cfg input of WanVideoSampler.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Helper node to generate a list of floats that can be used to schedule cfg scale for the steps, outside the set range cfg is set to 1.0"
@@ -280,6 +284,7 @@ class CreateScheduleFloatList:
 
     RETURN_TYPES = ("FLOAT", )
     RETURN_NAMES = ("float_list",)
+    OUTPUT_TOOLTIPS = ("Per-step interpolated float schedule list; connect to schedulable float inputs such as cfg or LoRA strength.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Helper node to generate a list of floats that can be used to schedule things like cfg and lora scale per step"
@@ -335,6 +340,7 @@ class DummyComfyWanModelObject:
 
     RETURN_TYPES = ("MODEL", )
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Minimal dummy MODEL object carrying Wan flow-matching shift parameters; connect to ComfyUI's BasicScheduler node to generate sigmas.",)
     FUNCTION = "create"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Helper node to create empty Wan model to use with BasicScheduler -node to get sigmas"
@@ -361,6 +367,7 @@ class WanVideoLatentReScale:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("samples",)
+    OUTPUT_TOOLTIPS = ("Rescaled latent samples converted between ComfyUI native and WanVideoWrapper VAE ranges; connect to VAE decode or sampler nodes.",)
     FUNCTION = "encode"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Rescale latents to match the expected range for encoding or decoding between native ComfyUI VAE and the WanVideoWrapper VAE."
@@ -417,6 +424,7 @@ class WanVideoSigmaToStep:
 
     RETURN_TYPES = ("INT", )
     RETURN_NAMES = ("step",)
+    OUTPUT_TOOLTIPS = ("Sigma threshold value passed as an integer-typed step input; connect to step-based start_step or end_step inputs.",)
     FUNCTION = "convert"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Simply passes a float value as an integer, used to set start/end steps with sigma threshold"
@@ -435,6 +443,7 @@ class NormalizeAudioLoudness:
 
     RETURN_TYPES = ("AUDIO", )
     RETURN_NAMES = ("audio", )
+    OUTPUT_TOOLTIPS = ("Loudness-normalized audio dictionary in LUFS; connect to audio embedding or video combine nodes.",)
     FUNCTION = "normalize"
     CATEGORY = "WanVideoWrapper"
 
@@ -496,6 +505,7 @@ class FaceMaskFromPoseKeypoints:
         }
         return input_types
     RETURN_TYPES = ("MASK",)
+    OUTPUT_TOOLTIPS = ("Binary face contour masks generated per frame from pose keypoints; connect to mask inputs such as WanVideoAnimateEmbeds.",)
     FUNCTION = "createmask"
     CATEGORY = "ControlNet Preprocessors/Pose Keypoint Postprocess"
 
@@ -683,6 +693,7 @@ class DrawGaussianNoiseOnImage:
 
     RETURN_TYPES = ("IMAGE", )
     RETURN_NAMES = ("images",)
+    OUTPUT_TOOLTIPS = ("Image batch with masked background replaced by subject-matched Gaussian noise; connect to WanVideoAnimateEmbeds or image inputs.",)
     FUNCTION = "apply"
     CATEGORY = "KJNodes/masking"
     DESCRIPTION = "Fills the background (masked area) with Gaussian noise sampled using the mean and variance of the subject (unmasked) region."
@@ -768,6 +779,7 @@ class WanVideoPreviewEmbeds:
 
     RETURN_TYPES = ("LATENT", "MASK")
     RETURN_NAMES = ("image_embeds", "mask",)
+    OUTPUT_TOOLTIPS = ("Embedded image latent tensor wrapped as a LATENT; connect to WanVideoDecode or latent preview nodes.", "Temporal conditioning mask extracted from the embeds dictionary; connect to mask preview or mask processing nodes.",)
     FUNCTION = "get"
     CATEGORY = "WanVideoWrapper"
 

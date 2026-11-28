@@ -115,6 +115,11 @@ class FantasyPortraitFaceDetector:
 
     RETURN_TYPES = ("PORTRAIT_EMBEDS", "BBOX", "LANDMARKS")
     RETURN_NAMES = ("portrait_embeds", "bbox", "landmarks")
+    OUTPUT_TOOLTIPS = (
+        "Projected facial expression and head-pose embeddings; connect to WanVideoAddFantasyPortrait.",
+        "Per-frame detected face bounding boxes; connect to a bounding-box cropping or visualization node.",
+        "Per-frame detected facial landmark coordinates; connect to LandmarksToImage for visualization.",
+    )
     FUNCTION = "detect"
     CATEGORY = "WanVideoWrapper"
 
@@ -183,6 +188,7 @@ class LandmarksToImage:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("keypoints_image",)
+    OUTPUT_TOOLTIPS = ("Image sequence with rendered white facial landmark keypoints; connect to PreviewImage or SaveImage.",)
     FUNCTION = "drawkeypoints"
     CATEGORY = "LivePortrait"
 
@@ -226,6 +232,7 @@ class WanVideoAddFantasyPortrait:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Updated image embeddings dictionary containing FantasyPortrait conditioning; connect to a WanVideo sampler node.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -255,6 +262,7 @@ class FantasyPortraitModelLoader:
 
     RETURN_TYPES = ("FANTASYPORTRAITMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Loaded FantasyPortrait adapter model and motion encoder weights; connect to FantasyPortraitFaceDetector.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 

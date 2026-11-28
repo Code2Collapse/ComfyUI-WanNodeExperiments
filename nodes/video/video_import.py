@@ -146,6 +146,13 @@ class WNE_VideoImport:
     FUNCTION = "load"
     RETURN_TYPES = ("IMAGE", "FLOAT", "INT", "INT", "INT")
     RETURN_NAMES = ("images", "frame_rate", "frame_count", "width", "height")
+    OUTPUT_TOOLTIPS = (
+        "Loaded video or EXR/image sequence as an RGB IMAGE batch [T,H,W,3] in 0..1; connect to WanDirector, flow nodes, or VAE encode.",
+        "Resolved frames per second (native rate divided by nth, 24.0 for EXR/sequences, or force_rate); connect to video save or WanDirector.",
+        "Total number of decoded frames in the batch; connect to frame-count inputs.",
+        "Width of the decoded frames in pixels; connect to width or resize inputs.",
+        "Height of the decoded frames in pixels; connect to height or resize inputs.",
+    )
     DESCRIPTION = (
         "Import ANY video (.mp4/.mov/.webm/.mkv/.avi/.gif…) or an OpenEXR file/sequence "
         "(linear-HDR, view-transformed to sRGB) or an image-sequence folder, as an IMAGE "

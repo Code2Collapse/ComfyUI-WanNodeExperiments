@@ -134,6 +134,7 @@ class WanVideoFunCameraEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dictionary containing scaled Plucker ray camera control latents and active step range; connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 

@@ -25,6 +25,7 @@ class LoadLynxResampler:
 
     RETURN_TYPES = ("LYNXRESAMPLER",)
     RETURN_NAMES = ("resampler", )
+    OUTPUT_TOOLTIPS = ("Loaded Lynx Resampler model; connect to Lynx Encode Face IP.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -64,6 +65,10 @@ class LynxInsightFaceCrop:
 
     RETURN_TYPES = ("IMAGE", "IMAGE",)
     RETURN_NAMES = ("ip_image", "ref_image")
+    OUTPUT_TOOLTIPS = (
+        "Aligned 112x112 face crop normalized for ArcFace; connect to Lynx Encode Face IP.",
+        "Aligned 256x256 extended RGB face crop; connect to WanVideo Add Lynx Embeds ref_image.",
+    )
     FUNCTION = "encode"
     CATEGORY = "WanVideoWrapper"
 
@@ -103,6 +108,7 @@ class LynxEncodeFaceIP:
 
     RETURN_TYPES = ("LYNXIP",)
     RETURN_NAMES = ("lynx_face_embeds",)
+    OUTPUT_TOOLTIPS = ("Conditional and unconditional Lynx face identity embeddings; connect to WanVideo Add Lynx Embeds.",)
     FUNCTION = "encode"
     CATEGORY = "WanVideoWrapper"
 
@@ -147,6 +153,7 @@ class DrawArcFaceLandmarks:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("landmarked_image", )
+    OUTPUT_TOOLTIPS = ("Input image with ArcFace facial landmarks drawn as green dots; connect to a preview or save image node.",)
     FUNCTION = "draw"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Draw face landmarks on an image for visualization/debugging"
@@ -185,6 +192,7 @@ class WanVideoAddLynxEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Updated image embeddings dictionary with Lynx face identity and reference latents attached; connect to WanVideo Sampler.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 

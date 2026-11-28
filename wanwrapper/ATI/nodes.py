@@ -152,6 +152,7 @@ class WanVideoATITracks:
 
     RETURN_TYPES = ("WANVIDEOMODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned Wan video model patched with processed ATI motion track trajectories and parameters; connect to the sampler's model input.",)
     FUNCTION = "patchmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -189,6 +190,7 @@ class WanVideoATITracksVisualize:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("images",)
+    OUTPUT_TOOLTIPS = ("Video frames with color-coded trajectory point tracks drawn over them; connect to a preview or video save node.",)
     FUNCTION = "patchmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -292,6 +294,7 @@ class WanVideoATI_comfy:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Cloned native ComfyUI Wan model patched for ATI trajectory motion conditioning; connect to a ComfyUI sampler's model input.",)
     FUNCTION = "patchcond"
     CATEGORY = "WanVideoWrapper"
 

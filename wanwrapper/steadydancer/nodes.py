@@ -35,6 +35,7 @@ class WanVideoAddSteadyDancerEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Updated image embeddings dictionary with SteadyDancer pose conditioning attached; connect to WanVideo Sampler.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 

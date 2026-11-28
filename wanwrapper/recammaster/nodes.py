@@ -41,6 +41,7 @@ class WanVideoReCamMasterDefaultCamera:
 
     RETURN_TYPES = ("CAMERAPOSES",)
     RETURN_NAMES = ("camera_poses",)
+    OUTPUT_TOOLTIPS = ("Preset 4x4 camera trajectory matrices matching the input latent frame count; connect to WanVideoReCamMasterCameraEmbed or ReCamMasterPoseVisualizer.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "https://github.com/KwaiVGI/ReCamMaster"
@@ -86,6 +87,7 @@ class WanVideoReCamMasterGenerateOrbitCamera:
 
     RETURN_TYPES = ("CAMERAPOSES",)
     RETURN_NAMES = ("camera_poses",)
+    OUTPUT_TOOLTIPS = ("Generated circular orbit 4x4 camera trajectory matrices; connect to WanVideoReCamMasterCameraEmbed or ReCamMasterPoseVisualizer.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "https://github.com/KwaiVGI/ReCamMaster"
@@ -147,6 +149,10 @@ class WanVideoReCamMasterCameraEmbed:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", "CAMERAPOSES",)
     RETURN_NAMES = ("camera_embeds", "camera_poses",)
+    OUTPUT_TOOLTIPS = (
+        "ReCamMaster camera embeddings and source latents dictionary; connect to the image_embeds input of a WanVideo sampler.",
+        "Pass-through 4x4 camera pose trajectory array; connect to ReCamMasterPoseVisualizer to inspect the path.",
+    )
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "https://github.com/KwaiVGI/ReCamMaster"
@@ -231,6 +237,7 @@ class ReCamMasterPoseVisualizer:
             }
     
     RETURN_TYPES = ("IMAGE",)
+    OUTPUT_TOOLTIPS = ("Rendered 3D plot image of the camera frustum trajectory; connect to PreviewImage or SaveImage.",)
     FUNCTION = "plot"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = """

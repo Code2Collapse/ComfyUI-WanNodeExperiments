@@ -163,6 +163,7 @@ class RefDecoderVAEDecode:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("image",)
+    OUTPUT_TOOLTIPS = ("Decoded RGB IMAGE frames [N,H,W,3] with reference color statistics and Laplacian high-frequency detail transferred; connect to video save or postprocess nodes.",)
     FUNCTION = "decode"
     CATEGORY = CAT_VAE
     DESCRIPTION = "Reference-conditioned decode: recover detail/colour from a reference frame."
@@ -231,6 +232,7 @@ class WanLockedDecode:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("image",)
+    OUTPUT_TOOLTIPS = ("Decoded RGB IMAGE frames [N,H,W,3] color-matched per window (or globally) to the reference frame; connect to video save or postprocess nodes.",)
     FUNCTION = "decode"
     CATEGORY = CAT_VAE
     DESCRIPTION = "Largest-tile decode with per-window colour-lock to a reference."
@@ -293,6 +295,7 @@ class WaveletColorLock:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("image",)
+    OUTPUT_TOOLTIPS = ("RGB IMAGE frames [N,H,W,3] with low-frequency Haar wavelet subbands locked to the reference frame; connect to video save or preview nodes.",)
     FUNCTION = "lock"
     CATEGORY = CAT_VAE
     DESCRIPTION = "Lock low-frequency wavelet subbands to a reference (kill tiling seams)."
@@ -351,6 +354,7 @@ class TemporalCausalVAEDecode:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("image",)
+    OUTPUT_TOOLTIPS = ("Decoded RGB IMAGE frames [N,H,W,3] stitched across overlapping temporal chunks with linear cross-fading; connect to video save or postprocess nodes.",)
     FUNCTION = "decode"
     CATEGORY = CAT_VAE
     DESCRIPTION = "Temporal-overlap decode with pixel-space cross-fade (no strobing)."
@@ -429,6 +433,7 @@ class YUVColorLockDecode:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("image",)
+    OUTPUT_TOOLTIPS = ("Decoded RGB IMAGE frames [N,H,W,3] with YCbCr luma and/or chroma matched to the reference frame; connect to video save or postprocess nodes.",)
     FUNCTION = "decode"
     CATEGORY = CAT_VAE
     DESCRIPTION = "Lock luma, colour-match chroma (or vice-versa) in YCbCr space."
@@ -490,6 +495,7 @@ class Latent3DAntiAlias:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("latent",)
+    OUTPUT_TOOLTIPS = ("Edge-aware 3D smoothed LATENT ready to connect to a VAE decode node.",)
     FUNCTION = "filter"
     CATEGORY = CAT_VAE
     DESCRIPTION = "Edge-aware 3D anti-alias filter in latent space."
@@ -583,6 +589,7 @@ class WanVAEDecodeTiled:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("image",)
+    OUTPUT_TOOLTIPS = ("Decoded RGB IMAGE frames [N,H,W,3] decoded with spatial/temporal tiling and trimmed to source length if padded; connect to video save or postprocess nodes.",)
     FUNCTION = "decode"
     CATEGORY = CAT_VAE
     DESCRIPTION = "Spatial+temporal tiled Wan VAE decode with graceful fallback."
@@ -646,6 +653,7 @@ class WanVAEEncode:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("latent",)
+    OUTPUT_TOOLTIPS = ("Encoded Wan LATENT dict (preserving c2c_source_frames if padded); connect to samplers or WanVAEDecodeTiled.",)
     FUNCTION = "encode"
     CATEGORY = CAT_VAE
     DESCRIPTION = "Encode video frames to a Wan latent (tiled, V2V/I2V)."

@@ -18,6 +18,7 @@ class WanVideoTeaCache:
         }
     RETURN_TYPES = ("CACHEARGS",)
     RETURN_NAMES = ("cache_args",)
+    OUTPUT_TOOLTIPS = ("TeaCache caching configuration dictionary; connect to the cache_args input of WanVideoSampler.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = """
@@ -61,6 +62,7 @@ class WanVideoMagCache:
         }
     RETURN_TYPES = ("CACHEARGS",)
     RETURN_NAMES = ("cache_args",)
+    OUTPUT_TOOLTIPS = ("MagCache caching configuration dictionary; connect to the cache_args input of WanVideoSampler.",)
     FUNCTION = "setargs"
     CATEGORY = "WanVideoWrapper"
     EXPERIMENTAL = True
@@ -95,6 +97,7 @@ class WanVideoEasyCache:
         }
     RETURN_TYPES = ("CACHEARGS",)
     RETURN_NAMES = ("cache_args",)
+    OUTPUT_TOOLTIPS = ("EasyCache caching configuration dictionary; connect to the cache_args input of WanVideoSampler.",)
     FUNCTION = "setargs"
     CATEGORY = "WanVideoWrapper"
     EXPERIMENTAL = True

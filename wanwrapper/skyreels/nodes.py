@@ -137,6 +137,7 @@ class WanVideoDiffusionForcingSampler:
 
     RETURN_TYPES = ("LATENT", )
     RETURN_NAMES = ("samples",)
+    OUTPUT_TOOLTIPS = ("Sampled video latent tensor; connect to a WanVideo decode node to convert into video frames.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 

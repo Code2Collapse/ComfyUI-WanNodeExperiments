@@ -67,6 +67,10 @@ class WanVideoAddS2VEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", "INT",)
     RETURN_NAMES = ("image_embeds", "audio_frame_count")
+    OUTPUT_TOOLTIPS = (
+        "Image embeddings dictionary with S2V audio bucket, reference latent, pose latent, and window settings attached; connect to the sampler's image_embeds input.",
+        "Total frame count of the padded audio embedding bucket; connect to frame count inputs to match video length to the audio.",
+    )
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 

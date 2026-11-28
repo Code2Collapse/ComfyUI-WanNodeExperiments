@@ -25,6 +25,7 @@ class WanVideoAddDualControlEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Updated image embeddings dictionary with LongVie2 dual dense/sparse control and optional previous frame latents attached; connect to WanVideo Sampler.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 

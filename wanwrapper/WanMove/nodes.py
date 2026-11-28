@@ -27,6 +27,7 @@ class WanVideoWanDrawWanMoveTracks:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("image",)
+    OUTPUT_TOOLTIPS = ("Video frames with WanMove trajectory lines and points rendered on top; connect to a video preview or save node.",)
     FUNCTION = "execute"
     CATEGORY = "WanVideoWrapper"
 
@@ -62,6 +63,10 @@ class WanVideoAddWanMoveTracks:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", "TRACKS")
     RETURN_NAMES = ("image_embeds", "tracks")
+    OUTPUT_TOOLTIPS = (
+        "Updated image embeddings dictionary with WanMove trajectory conditioning attached; connect to WanVideo Sampler.",
+        "Parsed tracks dictionary containing track_path and track_visibility tensors; connect to WanVideo Draw WanMove Tracks.",
+    )
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -158,6 +163,10 @@ class WanMove_native:
 
     RETURN_TYPES = ("CONDITIONING", "TRACKS")
     RETURN_NAMES = ("positive", "tracks")
+    OUTPUT_TOOLTIPS = (
+        "Updated positive conditioning with WanMove track features injected into concat_latent_image; connect to KSampler.",
+        "Parsed tracks dictionary containing track_path and track_visibility tensors; connect to WanVideo Draw WanMove Tracks.",
+    )
     FUNCTION = "patchcond"
     CATEGORY = "WanVideoWrapper"
     DEPRECATED = True

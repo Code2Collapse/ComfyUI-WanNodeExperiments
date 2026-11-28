@@ -117,6 +117,11 @@ class WNE_AdvancedAudioSeparator:
 
     RETURN_TYPES = ("AUDIO", "AUDIO", "STRING")
     RETURN_NAMES = ("vocals", "instrumental", "info")
+    OUTPUT_TOOLTIPS = (
+        "Isolated vocals AUDIO dict (waveform and sample_rate); connect to InfiniteTalk V2V Lip-Sync or audio nodes.",
+        "Isolated instrumental AUDIO dict (or silence if no instrumental stem was produced); connect to audio mixing or save nodes.",
+        "Status summary string naming the separation backend and whether HiFi++ restoration ran or was skipped; connect to a text display node.",
+    )
     FUNCTION = "separate"
     CATEGORY = "WanNodeExperiments/Audio"
     DESCRIPTION = "Isolate clean vocals (BS-RoFormer/Demucs/MDX) for lip-sync driving."
@@ -242,6 +247,10 @@ class WNE_InfiniteTalkV2V:
 
     RETURN_TYPES = ("IMAGE", "MASK")
     RETURN_NAMES = ("images", "face_mask")
+    OUTPUT_TOOLTIPS = (
+        "Lip-synced video frames as RGB IMAGE [B,H,W,3] decoded from the delegated MultiTalk pipeline; connect to video save or postprocess nodes.",
+        "Face region MASK [B,H,W] (input mask or auto-detected soft Gaussian bbox mask); connect to compositing or preview nodes.",
+    )
     FUNCTION = "process"
     CATEGORY = "WanNodeExperiments/LipSync"
     DESCRIPTION = ("InfiniteTalk V2V lip-sync. Auto face mask when none provided; audio embeds + "

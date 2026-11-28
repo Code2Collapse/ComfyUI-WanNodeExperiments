@@ -147,6 +147,7 @@ class WanModelLoader:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Loaded Wan 2.2 diffusion model (native ComfyUI MODEL), ready to connect to samplers or model-patching nodes.",)
     FUNCTION = "load"
     CATEGORY = CATEGORY
     DESCRIPTION = "Load a Wan 2.2 T2V/I2V diffusion model as native ComfyUI MODEL."
@@ -186,6 +187,10 @@ class WanMoEExpertLoader:
 
     RETURN_TYPES = ("MODEL", "MODEL")
     RETURN_NAMES = ("model_high", "model_low")
+    OUTPUT_TOOLTIPS = (
+        "High-noise Wan 2.2 MoE expert model (native MODEL); connect to WanMoECache, MoECrossFadeRouter, or a high-noise sampler.",
+        "Low-noise Wan 2.2 MoE expert model (native MODEL); connect to WanMoECache, MoECrossFadeRouter, or a low-noise sampler.",
+    )
     FUNCTION = "load"
     CATEGORY = CATEGORY
     DESCRIPTION = "Load Wan 2.2 high-noise + low-noise MoE expert models."
@@ -229,6 +234,7 @@ class WanVACELoader:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Loaded Wan VACE control module (native ComfyUI MODEL), ready to connect to samplers or downstream merging nodes.",)
     FUNCTION = "load"
     CATEGORY = CATEGORY
     DESCRIPTION = "Load a Wan VACE control module as native ComfyUI MODEL."
@@ -279,6 +285,7 @@ class WanGGUFModelLoader:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Dequantized fp16 Wan diffusion model (native ComfyUI MODEL), ready to connect to samplers or model-patching nodes.",)
     FUNCTION = "load"
     CATEGORY = CATEGORY
     DESCRIPTION = ("Load a GGUF-quantized Wan model as a native ComfyUI MODEL. The weights are dequantized to fp16, "

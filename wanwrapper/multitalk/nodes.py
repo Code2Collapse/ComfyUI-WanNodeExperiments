@@ -28,6 +28,7 @@ class Wav2VecModelLoader:
 
     RETURN_TYPES = ("WAV2VECMODEL",)
     RETURN_NAMES = ("wav2vec_model", )
+    OUTPUT_TOOLTIPS = ("Loaded Tencent Wav2Vec2 audio encoder model and feature extractor dictionary; connect to the MultiTalkWav2VecEmbeds node's wav2vec_model input.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -92,6 +93,7 @@ class MultiTalkModelLoader:
 
     RETURN_TYPES = ("MULTITALKMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Dictionary containing the MultiTalk/InfiniteTalk audio projection model and checkpoint path; connect to a WanVideo model loader's multitalk_model input.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -171,6 +173,11 @@ class MultiTalkWav2VecEmbeds:
 
     RETURN_TYPES = ("MULTITALK_EMBEDS", "AUDIO", "INT", )
     RETURN_NAMES = ("multitalk_embeds", "audio", "num_frames", )
+    OUTPUT_TOOLTIPS = (
+        "MultiTalk audio embeddings dictionary with speaker features, scales, and optional target masks; connect to the sampler's multitalk_embeds input.",
+        "Processed and mixed or concatenated 16 kHz speaker audio waveform; connect to an audio preview or video combine node.",
+        "Effective video frame count clamped to the processed audio duration; connect to frame count inputs to match video length to audio.",
+    )
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -357,6 +364,7 @@ class MultiTalkSilentEmbeds:
 
     RETURN_TYPES = ("MULTITALK_EMBEDS", )
     RETURN_NAMES = ("multitalk_embeds", )
+    OUTPUT_TOOLTIPS = ("MultiTalk embeddings dictionary populated with pre-encoded silence features for the requested frame count; connect to the sampler's multitalk_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -416,6 +424,10 @@ class WanVideoImageToVideoMultiTalk:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", "STRING",)
     RETURN_NAMES = ("image_embeds", "output_path")
+    OUTPUT_TOOLTIPS = (
+        "Image embeddings dictionary configured for sliding-window MultiTalk/InfiniteTalk long video sampling; connect to the sampler's image_embeds input.",
+        "Timestamped output directory path where per-window frames are saved when output_path is set (otherwise empty); connect to frame-loading or path nodes.",
+    )
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Enables Multi/InfiniteTalk long video generation sampling method, the video is created in windows with overlapping frames. Not compatible or necessary to be used with context windows and many other features besides Multi/InfiniteTalk."
@@ -498,6 +510,10 @@ class WanVideoImageToVideoSkyreelsv3_audio:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", "STRING",)
     RETURN_NAMES = ("image_embeds", "output_path")
+    OUTPUT_TOOLTIPS = (
+        "Image embeddings dictionary configured for SkyReelsV3 audio-driven sliding-window video sampling; connect to the sampler's image_embeds input.",
+        "Timestamped output directory path where per-window frames are saved when output_path is set (otherwise empty); connect to frame-loading or path nodes.",
+    )
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Enables Multi/InfiniteTalk long video generation sampling method, the video is created in windows with overlapping frames. Not compatible or necessary to be used with context windows and many other features besides Multi/InfiniteTalk."

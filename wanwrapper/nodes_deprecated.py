@@ -39,6 +39,7 @@ class WanVideoImageClipEncode:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Encoded image latents and CLIP Vision embeddings; connect to the image_embeds input of WanVideoSampler.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DEPRECATED = True

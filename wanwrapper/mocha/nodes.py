@@ -99,6 +99,7 @@ class MochaEmbeds:
         }
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dictionary containing VAE-encoded input video, binarized mask, reference latents, and MoCha sequence metadata; connect to the sampler's image_embeds input.",)
 
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"

@@ -1901,6 +1901,7 @@ class WanDirectorExtraArgs:
     FUNCTION = "build"
     RETURN_TYPES = ("WAN_DIRECTOR_EXTRA",)
     RETURN_NAMES = ("extra_args",)
+    OUTPUT_TOOLTIPS = ("Dictionary bundling all advanced Director quality-stack options; connect to WanDirector's extra_args input.",)
     DESCRIPTION = ("Advanced quality stack for WanDirector (PAG/NAG/SLG/RIFLEx/FETA/cache/"
                    "dynamic-CFG/phase-shift/multi-clip/prompt-relay/EverAnimate). Each block's "
                    "params show only when its toggle is on. Wire into WanDirector's 'extra_args'.")

@@ -54,6 +54,7 @@ class WanVideoEnhanceAVideo:
         }
     RETURN_TYPES = ("FETAARGS",)
     RETURN_NAMES = ("feta_args",)
+    OUTPUT_TOOLTIPS = ("Enhance-A-Video settings dict (weight and step range). Connect to WanVideoSampler or WanVideoSamplerExtraArgs.",)
     FUNCTION = "setargs"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "https://github.com/NUS-HPC-AI-Lab/Enhance-A-Video"
@@ -75,6 +76,7 @@ class WanVideoSetBlockSwap:
 
     RETURN_TYPES = ("WANVIDEOMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Cloned Wan video model with block_swap_args attached (or unchanged if omitted). Connect to the sampler's model input.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -111,6 +113,7 @@ class WanVideoSetRadialAttention:
 
     RETURN_TYPES = ("WANVIDEOMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Cloned Wan video model configured with radial sparse attention parameters. Connect to the sampler's model input.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Sets radial attention parameters, dense attention refers to normal attention"
@@ -143,6 +146,7 @@ class WanVideoBlockList:
 
     RETURN_TYPES = ("INT",)
     RETURN_NAMES = ("block_list", )
+    OUTPUT_TOOLTIPS = ("List of integer transformer block indices parsed from the input ranges. Connect to dense_blocks or blocks inputs.",)
     FUNCTION = "create_list"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Comma separated list of blocks to apply block swap to, can also use ranges like '0-5' or '0,2,3-5' etc., can be connected to the dense_blocks input of 'WanVideoSetRadialAttention' node"
@@ -321,6 +325,7 @@ class WanVideoTextEncode:
 
     RETURN_TYPES = ("WANVIDEOTEXTEMBEDS", )
     RETURN_NAMES = ("text_embeds",)
+    OUTPUT_TOOLTIPS = ("Encoded positive and negative T5 text embeddings dict. Connect to WanVideoSampler, WanVideoSamplerv2, or WanVideoApplyNAG.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Encodes text prompts into text embeddings. For rudimentary prompt travel you can input multiple prompts separated by '|', they will be equally spread over the video length"
@@ -491,6 +496,7 @@ class WanVideoTextEncodeSingle:
 
     RETURN_TYPES = ("WANVIDEOTEXTEMBEDS", )
     RETURN_NAMES = ("text_embeds",)
+    OUTPUT_TOOLTIPS = ("Encoded single-prompt T5 text embeddings dict (without negative embeddings). Connect to WanVideoApplyNAG or the sampler at CFG 1.0.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Encodes text prompt into text embedding."
@@ -587,6 +593,7 @@ class WanVideoApplyNAG:
 
     RETURN_TYPES = ("WANVIDEOTEXTEMBEDS", )
     RETURN_NAMES = ("text_embeds",)
+    OUTPUT_TOOLTIPS = ("Text embeddings dict augmented with Normalized Attention Guidance embeddings and parameters. Connect to the sampler's text_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Adds NAG prompt embeds to original prompt embeds: 'https://github.com/ChenDarYen/Normalized-Attention-Guidance'"
@@ -617,6 +624,7 @@ class WanVideoTextEmbedBridge:
 
     RETURN_TYPES = ("WANVIDEOTEXTEMBEDS", )
     RETURN_NAMES = ("text_embeds",)
+    OUTPUT_TOOLTIPS = ("WanVideo text embeddings dict converted from native ComfyUI conditioning. Connect to the sampler's text_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Bridge between ComfyUI native text embedding and WanVideoWrapper text embedding"
@@ -651,6 +659,7 @@ class WanVideoClipVisionEncode:
 
     RETURN_TYPES = ("WANVIDIMAGE_CLIPEMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Combined CLIP Vision image embeddings dict (positive and optional negative). Connect to clip_embeds on I2V, Animate, or SCAIL-2 embed nodes.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -744,6 +753,7 @@ class WanVideoClipVisionEncodeV2:
 
     RETURN_TYPES = ("WANVIDIMAGE_CLIPEMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Combined CLIP Vision embeddings dict across all frames in the input batch. Connect to clip_embeds on I2V, Animate, or SCAIL-2 embed nodes.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -823,6 +833,7 @@ class WanVideoRealisDanceLatents:
 
     RETURN_TYPES = ("ADD_COND_LATENTS",)
     RETURN_NAMES = ("add_cond_latents",)
+    OUTPUT_TOOLTIPS = ("Combined RealisDance reference and SMPL/HaMeR pose conditioning latents dict. Connect to WanVideoImageToVideoEncode's add_cond_latents input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -864,6 +875,7 @@ class WanVideoAddStandInLatent:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dict with Stand-In reference latent and RoPE frequency offset attached. Connect to the sampler's image_embeds input.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -897,6 +909,11 @@ class WanVideoAddBindweaveEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", "LATENT", "MASK",)
     RETURN_NAMES = ("image_embeds", "image_embed_preview", "mask_preview",)
+    OUTPUT_TOOLTIPS = (
+        "Image embeddings dict updated with prepended Bindweave reference latents, masks, and Qwen-VL embeds. Connect to the sampler's image_embeds input.",
+        "Combined latent tensor previewing the prepended reference and target image embeds. Connect to WanVideoDecode to inspect.",
+        "First channel of the combined conditioning mask in latent space. Connect to a mask preview node to inspect.",
+    )
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -956,6 +973,7 @@ class TextImageEncodeQwenVL():
 
     RETURN_TYPES = ("QWENVL_EMBEDS",)
     RETURN_NAMES = ("qwenvl_embeds",)
+    OUTPUT_TOOLTIPS = ("Qwen-VL encoded prompt and optional image conditioning tensor. Connect to WanVideoAddBindweaveEmbeds.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -987,6 +1005,7 @@ class WanVideoAddMTVMotion:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dict with MTV Crafter motion tokens and normalization stats attached. Connect to the sampler's image_embeds input.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -1020,6 +1039,7 @@ class WanVideoAddStoryMemLatents:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dict with encoded StoryMem memory latents and RoPE offset attached. Connect to the sampler's image_embeds input.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -1046,6 +1066,7 @@ class WanVideoSVIProEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("SVI-Pro conditioning dict with anchor latents, optional previous motion latents, and frame mask. Connect to the sampler's image_embeds input.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -1117,6 +1138,7 @@ class WanVideoImageToVideoEncode:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Encoded I2V/FLF2V image embeddings dict (latents, masks, CLIP context, dimensions). Connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -1323,6 +1345,7 @@ class WanVideoAnimateEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("WanAnimate conditioning dict with pose, face, reference, background, mask, prefix/transition, and loop settings. Connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -1764,6 +1787,7 @@ class WanAnimatePlusSCAIL2Embeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("SCAIL-2 conditioning dict with reference, pose, mask, freeze latents, and loop handoff settings. Connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -2421,6 +2445,7 @@ class WanAnimatePlusEverAnimateEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("EverAnimate segmented conditioning dict with anchor latents, pose/face pixels, and optional background/masks. Connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanAnimatePlus"
     DESCRIPTION = "EverAnimate conditioning bundle for segmented WanAnimatePlus sampling."
@@ -2628,6 +2653,7 @@ class WanVideoUniLumosEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("UniLumos conditioning dict with target_shape, foreground_latents, and background_latents. Connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -2667,6 +2693,7 @@ class WanVideoEmptyEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Empty T2V embeds dict with target_shape, num_frames, and optional control or Pusa extra latents. Connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -2700,6 +2727,7 @@ class WanVideoAddExtraLatent:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dict with an extra latent entry inserted at latent_index. Connect to the sampler's image_embeds input.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -2734,6 +2762,7 @@ class WanVideoAddLucyEditLatents:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dict with LucyEdit extra_channel_latents attached. Connect to the sampler's image_embeds input.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -2756,6 +2785,7 @@ class WanVideoMiniMaxRemoverEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("MiniMax Remover conditioning dict with target_shape, control latents, and mask latents. Connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -2795,6 +2825,7 @@ class WanVideoPhantomEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Phantom subject-reference conditioning dict (with optional VACE embeds). Connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -2851,6 +2882,7 @@ class WanVideoControlEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Fun-Control or Control-LoRA conditioning dict with control latents and step range. Connect to the sampler's image_embeds or control_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -2891,6 +2923,7 @@ class WanVideoAddControlEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dict updated with Fun-Control latents and step range. Connect to the sampler's image_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -2919,6 +2952,7 @@ class WanVideoAddPusaNoise:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dict with Pusa noise multipliers and noisy step count attached. Connect to the sampler's image_embeds input.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Adds latent and timestep noise multipliers when using flowmatch_pusa"
@@ -2942,6 +2976,7 @@ class WanVideoSLG:
 
     RETURN_TYPES = ("SLGARGS", )
     RETURN_NAMES = ("slg_args",)
+    OUTPUT_TOOLTIPS = ("Skip-Layer Guidance settings dict (block indices and step range). Connect to WanVideoSampler or WanVideoSamplerExtraArgs.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Skips uncond on the selected blocks"
@@ -2980,6 +3015,7 @@ class WanVideoVACEEncode:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("vace_embeds",)
+    OUTPUT_TOOLTIPS = ("Encoded VACE context latents, masks, and step range dict. Connect to WanVideoSampler, WanVideoPhantomEmbeds, or prev_vace_embeds.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -3153,6 +3189,7 @@ class WanVideoContextOptions:
 
     RETURN_TYPES = ("WANVIDCONTEXT", )
     RETURN_NAMES = ("context_options",)
+    OUTPUT_TOOLTIPS = ("Sliding context-window schedule and blending configuration dict. Connect to WanVideoSampler or WanVideoSamplerExtraArgs.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Context options for WanVideo, allows splitting the video into context windows and attemps blending them for longer generations than the model and memory otherwise would allow."
@@ -3183,6 +3220,7 @@ class WanVideoLoopArgs:
 
     RETURN_TYPES = ("LOOPARGS", )
     RETURN_NAMES = ("loop_args",)
+    OUTPUT_TOOLTIPS = ("Mobius latent-shift looping settings dict (shift_skip and step range). Connect to WanVideoSampler or WanVideoSamplerExtraArgs.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Looping through latent shift as shown in https://github.com/YisuiTT/Mobius/"
@@ -3213,6 +3251,7 @@ class WanVideoExperimentalArgs:
 
     RETURN_TYPES = ("EXPERIMENTALARGS", )
     RETURN_NAMES = ("exp_args",)
+    OUTPUT_TOOLTIPS = ("Experimental guidance and rescaling flags dict (CFG-Zero*, FreSca, TCFG, RAAG, bidirectional, TSR). Connect to WanVideoSampler or WanVideoSamplerExtraArgs.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Experimental stuff"
@@ -3235,6 +3274,7 @@ class WanVideoFreeInitArgs:
 
     RETURN_TYPES = ("FREEINITARGS", )
     RETURN_NAMES = ("freeinit_args",)
+    OUTPUT_TOOLTIPS = ("FreeInit iteration and 3D frequency-filter settings dict. Connect to WanVideoSampler's freeinit_args input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "https://github.com/TianxingWu/FreeInit; FreeInit, a concise yet effective method to improve temporal consistency of videos generated by diffusion models"
@@ -3257,6 +3297,7 @@ class WanVideoRoPEFunction:
 
     RETURN_TYPES = (rope_functions, )
     RETURN_NAMES = ("rope_function",)
+    OUTPUT_TOOLTIPS = ("RoPE implementation name or dict with NTK frequency scaling factors. Connect to WanVideoSampler or WanVideoSamplerExtraArgs.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     EXPERIMENTAL = True
@@ -3287,6 +3328,7 @@ class WanVideoAddTTMLatents:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds", )
+    OUTPUT_TOOLTIPS = ("Image embeddings dict updated with Time-to-Move reference latents, latent motion mask, and step range. Connect to the sampler's image_embeds input.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "https://github.com/time-to-move/TTM"
@@ -3354,6 +3396,7 @@ class WanVideoDecode:
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("images",)
+    OUTPUT_TOOLTIPS = ("Decoded video frames normalized to [0, 1]. Connect to a video combine, SaveImage, or preview node.",)
     FUNCTION = "decode"
     CATEGORY = "WanVideoWrapper"
 
@@ -3450,6 +3493,7 @@ class WanVideoEncodeLatentBatch:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("samples",)
+    OUTPUT_TOOLTIPS = ("Batch of individually VAE-encoded single-frame latents. Connect to WanVideoAddBindweaveEmbeds, WanVideoContextOptions, or extra_latents inputs.",)
     FUNCTION = "encode"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Encodes a batch of images individually to create a latent video batch where each video is a single frame, useful for I2V init purposes, for example as multiple context window inits"
@@ -3509,6 +3553,7 @@ class WanVideoEncode:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("samples",)
+    OUTPUT_TOOLTIPS = ("VAE-encoded video latents dict with optional noise_mask. Connect to WanVideoSampler's samples input or latent embed nodes.",)
     FUNCTION = "encode"
     CATEGORY = "WanVideoWrapper"
 
@@ -3599,6 +3644,10 @@ class WanAnimatePlusBernini:
     )
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", "STRING",)
     RETURN_NAMES = ("image_embeds", "recommended_guidance",)
+    OUTPUT_TOOLTIPS = (
+        "Bernini conditioning dict with target_shape, context_latents, and context_roles. Connect to the sampler's image_embeds input.",
+        "Recommended sampler guidance_mode and omega/APG settings text for the selected task_type. Connect to a text display node.",
+    )
 
     def process(self, vae, task_type, width, height, num_frames,
                 source_video=None, reference_video=None, ref_max_size=848,

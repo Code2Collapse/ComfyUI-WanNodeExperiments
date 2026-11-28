@@ -23,6 +23,7 @@ class WanVideoAddSCAILReferenceEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Updated image embeddings dictionary with SCAIL reference latents and optional CLIP context attached; connect to WanVideo Add SCAIL Pose Embeds or WanVideo Sampler.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -62,6 +63,7 @@ class WanVideoAddSCAILPoseEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Updated image embeddings dictionary with SCAIL pose latents attached; connect to WanVideo Sampler.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 

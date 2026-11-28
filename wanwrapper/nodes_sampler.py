@@ -74,6 +74,7 @@ class WanVideoSampler:
 
     RETURN_TYPES = ("LATENT", "LATENT",)
     RETURN_NAMES = ("samples", "denoised_samples",)
+    OUTPUT_TOOLTIPS = ("Final denoised video latent dictionary with sampling metadata; connect to WanVideoDecode or a subsequent sampler pass.", "Last-step denoised x0 latent preview when a preview callback is active (otherwise None); connect to WanVideoDecode for previewing.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -2645,6 +2646,7 @@ class WanVideoSampler:
 class WanVideoSamplerSettings(WanVideoSampler):
     RETURN_TYPES = ("SAMPLER_ARGS",)
     RETURN_NAMES = ("sampler_inputs", )
+    OUTPUT_TOOLTIPS = ("Bundled dictionary of all WanVideoSampler inputs and settings; connect to the sampler_inputs input of WanVideoSamplerFromSettings.",)
     DESCRIPTION = "Node to output all settings and inputs for the WanVideoSamplerFromSettings -node"
     def process(self, *args, **kwargs):
         import inspect
@@ -2689,6 +2691,7 @@ class WanVideoSamplerExtraArgs():
         }
     RETURN_TYPES = ("WANVIDSAMPLEREXTRAARGS",)
     RETURN_NAMES = ("extra_args", )
+    OUTPUT_TOOLTIPS = ("Bundle of optional sampler arguments (FETA, context windows, cache, SLG, RoPE, loops, and extra conditioning); connect to extra_args of WanVideoSamplerv2.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -2751,6 +2754,7 @@ class WanVideoScheduler:
 
     RETURN_TYPES = ("SIGMAS", "INT", "FLOAT", scheduler_list, "INT", "INT",)
     RETURN_NAMES = ("sigmas", "steps", "shift", "scheduler", "start_step", "end_step")
+    OUTPUT_TOOLTIPS = ("Custom sigmas tensor passed through if provided; connect to the sigmas input of WanVideoSampler.", "Total number of denoising steps; connect to the steps input of WanVideoSampler.", "Flow-matching timestep shift factor; connect to the shift input of WanVideoSampler.", "Precomputed scheduler and timesteps dictionary; connect to the scheduler input of WanVideoSampler.", "Starting denoising step index; connect to the start_step input of WanVideoSampler.", "Ending denoising step index; connect to the end_step input of WanVideoSampler.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     EXPERIMENTAL = True
@@ -2856,6 +2860,7 @@ class WanVideoSchedulerv2(WanVideoScheduler):
 
     RETURN_TYPES = ("WANVIDEOSCHEDULER",)
     RETURN_NAMES = ("scheduler",)
+    OUTPUT_TOOLTIPS = ("Bundled scheduler state and timesteps dictionary; connect to the scheduler input of WanVideoSamplerv2.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
     EXPERIMENTAL = True

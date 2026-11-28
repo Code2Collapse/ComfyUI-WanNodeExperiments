@@ -712,6 +712,10 @@ class WanVideoUniAnimateDWPoseDetector:
 
     RETURN_TYPES = ("IMAGE", "IMAGE", )
     RETURN_NAMES = ("poses", "reference_pose",)
+    OUTPUT_TOOLTIPS = (
+        "Rendered DWPose skeleton image sequence aligned to the reference pose; connect to WanVideoUniAnimatePoseInput.",
+        "Rendered DWPose skeleton image for the reference frame (or a blank placeholder if none provided); connect to WanVideoUniAnimatePoseInput.",
+    )
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -794,6 +798,7 @@ class WanVideoUniAnimatePoseInput:
 
     RETURN_TYPES = ("UNIANIMATE_POSE", )
     RETURN_NAMES = ("unianimate_poses",)
+    OUTPUT_TOOLTIPS = ("Formatted UniAnimate pose conditioning dictionary with strength and step range; connect to a WanVideo sampler node.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 

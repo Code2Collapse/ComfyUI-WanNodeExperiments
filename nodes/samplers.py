@@ -69,6 +69,7 @@ class AnyFlowModelLoader:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL with AnyFlow NFE schedule and causal mode metadata attached in transformer_options; connect to a sampler.",)
     FUNCTION = "load"
     CATEGORY = CAT_SAMPLING
     DESCRIPTION = "AnyFlow flow-map any-step schedule (4→32 NFE, monotonic)."
@@ -202,6 +203,10 @@ class WanMoECache:
 
     RETURN_TYPES = ("MODEL", "MODEL")
     RETURN_NAMES = ("model_high", "model_low")
+    OUTPUT_TOOLTIPS = (
+        "High-noise expert MODEL wrapped with a residual cache that resets at switch_step; connect to the high-noise sampler.",
+        "Low-noise expert MODEL wrapped with a residual cache that resets at switch_step; connect to the low-noise sampler.",
+    )
     FUNCTION = "patch"
     CATEGORY = CAT_SAMPLING
     DESCRIPTION = "Per-expert TeaCache/MagCache with high→low boundary reset."
@@ -305,6 +310,7 @@ class UltraViCoAttentionDecay:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched with UltraViCo out-of-window attention logit decay and RIFLEx RoPE options; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CAT_LONG
     DESCRIPTION = "UltraViCo logit decay + RIFLEx RoPE for long-video extrapolation."
@@ -417,6 +423,7 @@ class FreeLOCCorrection:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched with FreeLOC VRPR options and optional Tiered Sparse Attention; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CAT_LONG
     DESCRIPTION = "FreeLOC VRPR + tiered sparse attention for long video."
@@ -499,6 +506,7 @@ class FreeInitNoise:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("latent",)
+    OUTPUT_TOOLTIPS = ("LATENT whose low frequencies come from the input latent and high frequencies are replaced with fresh Gaussian noise; connect to a sampler.",)
     FUNCTION = "reinit"
     CATEGORY = CAT_SAMPLING
     DESCRIPTION = "FreeInit low-frequency noise reinitialization."
@@ -610,6 +618,7 @@ class MotionMaxNoiseInit:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("latent",)
+    OUTPUT_TOOLTIPS = ("LATENT whose frames are warped along reference optical flow to align initial motion; connect to a sampler.",)
     FUNCTION = "init"
     CATEGORY = CAT_SAMPLING
     DESCRIPTION = "Flow-guided noise structuring along reference motion (RAFT)."
@@ -710,6 +719,7 @@ class WanFlowScheduler:
 
     RETURN_TYPES = ("SIGMAS",)
     RETURN_NAMES = ("sigmas",)
+    OUTPUT_TOOLTIPS = ("1-D flow-matching sigma schedule tensor ending at 0; connect to SamplerCustomAdvanced or compatible sigma inputs.",)
     FUNCTION = "get_sigmas"
     CATEGORY = CAT_SAMPLING
     DESCRIPTION = "Wan flow-matching sigma schedule (shift) as native SIGMAS."
@@ -750,6 +760,7 @@ class WanModelSamplingShift:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched with ModelSamplingDiscreteFlow shift settings (or transformer_options fallback); connect to KSampler or SamplerCustom.",)
     FUNCTION = "patch"
     CATEGORY = CAT_SAMPLING
     DESCRIPTION = "Apply Wan/SD3 flow-matching shift to the model sampling."

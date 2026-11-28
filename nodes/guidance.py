@@ -110,6 +110,7 @@ class APGGuidance:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched with Adaptive Projected Guidance post-CFG hook to reduce oversaturation; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CATEGORY
     DESCRIPTION = "Adaptive Projected Guidance: eliminate oversaturation at high CFG."
@@ -202,6 +203,7 @@ class ZeResFDGuidance:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched with ZeResFDG frequency-decoupled, rescaled, zero-projected post-CFG guidance; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CATEGORY
     DESCRIPTION = "Frequency-decoupled + rescaled + zero-projected guidance (CADE 2.5)."
@@ -306,6 +308,7 @@ class STGGuidance:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched with Spatiotemporal Skip Guidance (or slg_layers fallback) to steer away from skipped-layer passes; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CATEGORY
     DESCRIPTION = "Spatiotemporal Skip Guidance: self-perturbation weak model."
@@ -387,6 +390,7 @@ class MoECrossFadeRouter:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched to cross-fade predictions across the MoE switch window (two-expert blend or single-model EMA); connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = "WanNodeExperiments/Sampling"
     DESCRIPTION = "Cross-fade across the MoE expert switch to remove boundary pops."
@@ -523,6 +527,7 @@ class T5AttentionAmplifier:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched to boost high-salience text cross-attention keys and optionally suppress stop-words; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CATEGORY
     DESCRIPTION = "Amplify important T5 tokens / suppress stop-words in cross-attention."
@@ -582,6 +587,7 @@ class HighFreqLatentInjector:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched to inject 3D Laplacian conditional high-frequency detail during late steps; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CATEGORY
     DESCRIPTION = "Inject conditional high-frequency texture during final steps."
@@ -640,6 +646,7 @@ class RescaleCFG:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched with post-CFG standard-deviation rescaling toward the conditional branch; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CATEGORY
     DESCRIPTION = "Rescale CFG to the conditional std (anti-burn)."
@@ -693,6 +700,7 @@ class CFGZeroStar:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched with CFG-Zero* velocity-space rescaling and early-step zero-init; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CATEGORY
     DESCRIPTION = "CFG-Zero*: optimized uncond scale + early-step zero-init."
@@ -757,6 +765,7 @@ class TangentialDampingCFG:
 
     RETURN_TYPES = ("MODEL",)
     RETURN_NAMES = ("model",)
+    OUTPUT_TOOLTIPS = ("Cloned MODEL patched to damp the tangential component of the unconditional score; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CATEGORY
     DESCRIPTION = "Tangential-damping CFG: damp the radial part of the negative branch."

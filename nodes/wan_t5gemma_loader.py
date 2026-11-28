@@ -201,6 +201,7 @@ class WanT5GemmaLoader:
 
     RETURN_TYPES = ("T5GEMMA_ENCODER",)
     RETURN_NAMES = ("t5gemma",)
+    OUTPUT_TOOLTIPS = ("Loaded T5Gemma encoder bundle (model, tokenizer, dtype, name); connect to T5Gemma Text Encode or WanDirector's t5gemma input.",)
     FUNCTION = "load"
     CATEGORY = "WanNodeExperiments/TextEncoders"
     DESCRIPTION = "Load a converted T5Gemma encoder (safetensors or GGUF Q8_0) with selectable attention backend."
@@ -254,6 +255,10 @@ class WanT5GemmaTextEncode:
 
     RETURN_TYPES = ("CONDITIONING", "STRING")
     RETURN_NAMES = ("conditioning", "info")
+    OUTPUT_TOOLTIPS = (
+        "ComfyUI CONDITIONING containing T5Gemma last hidden states, pooled output, and attention mask; connect to R&D T5Gemma-adapted models.",
+        "Diagnostic string showing encoder name, token count, hidden shape, and dtype; connect to a text display node.",
+    )
     FUNCTION = "encode"
     CATEGORY = "WanNodeExperiments/TextEncoders"
     DESCRIPTION = ("T5Gemma text encoding → CONDITIONING (last hidden states + mask + mean-pooled). "

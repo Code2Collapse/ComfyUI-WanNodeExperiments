@@ -56,6 +56,7 @@ class DownloadAndLoadNLFModel:
 
     RETURN_TYPES = ("NLFMODEL",)
     RETURN_NAMES = ("nlf_model", )
+    OUTPUT_TOOLTIPS = ("Loaded NLF 3D human pose estimation TorchScript model; connect to NLFPredict.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -108,6 +109,7 @@ class LoadNLFModel:
 
     RETURN_TYPES = ("NLFMODEL",)
     RETURN_NAMES = ("nlf_model", )
+    OUTPUT_TOOLTIPS = ("Loaded NLF 3D human pose estimation TorchScript model; connect to NLFPredict.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -141,6 +143,7 @@ class LoadVQVAE:
 
     RETURN_TYPES = ("VQVAE",)
     RETURN_NAMES = ("vqvae", )
+    OUTPUT_TOOLTIPS = ("Loaded SMPL VQ-VAE motion tokenizer model; connect to MTVCrafterEncodePoses.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -183,6 +186,10 @@ class MTVCrafterEncodePoses:
 
     RETURN_TYPES = ("MTVCRAFTERMOTION", "NLFPRED")
     RETURN_NAMES = ("mtvcrafter_motion", "pose_results")
+    OUTPUT_TOOLTIPS = (
+        "Quantized MTV Crafter 3D motion tokens and normalization stats; connect to a WanVideo sampler or conditioning node.",
+        "Reconstructed 3D joint positions decoded from the VQ-VAE tokens; connect to DrawNLFPoses to preview.",
+    )
     FUNCTION = "encode"
     CATEGORY = "WanVideoWrapper"
 
@@ -228,6 +235,10 @@ class NLFPredict:
 
     RETURN_TYPES = ("NLFPRED", "BBOX",)
     RETURN_NAMES = ("pose_results", "bboxes")
+    OUTPUT_TOOLTIPS = (
+        "Predicted 3D SMPL joint coordinates per frame; connect to DrawNLFPoses or MTVCrafterEncodePoses.",
+        "Detected per-frame person bounding boxes [x_min, y_min, x_max, y_max]; connect to a bounding-box utility node.",
+    )
     FUNCTION = "predict"
     CATEGORY = "WanVideoWrapper"
 
@@ -307,6 +318,7 @@ class DrawNLFPoses:
 
     RETURN_TYPES = ("IMAGE", )
     RETURN_NAMES = ("image",)
+    OUTPUT_TOOLTIPS = ("Rendered 3D NLF skeleton control image sequence; connect to a WanVideo control input or PreviewImage.",)
     FUNCTION = "predict"
     CATEGORY = "WanVideoWrapper"
 

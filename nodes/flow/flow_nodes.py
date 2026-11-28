@@ -44,6 +44,10 @@ class WNE_RAFTOpticalFlow:
     FUNCTION = "run"
     RETURN_TYPES = ("WAN_FLOW", "IMAGE")
     RETURN_NAMES = ("flow", "flow_preview")
+    OUTPUT_TOOLTIPS = (
+        "WAN_FLOW dict containing forward/backward flow fields and occlusion masks; connect to Flow Temporal Consistency.",
+        "Color-wheel RGB visualization IMAGE of the forward optical flow; connect to a preview or video save node.",
+    )
     DESCRIPTION = ("RAFT optical flow (torchvision, official) for an IMAGE video batch — "
                    "forward+backward flow and forward-backward-consistency occlusion masks, "
                    "the shared foundation for the FlowVid/FRESCO/TokenFlow consistency stages.")
@@ -105,6 +109,7 @@ class WNE_FlowTemporalConsistency:
     FUNCTION = "run"
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("images",)
+    OUTPUT_TOOLTIPS = ("Temporally stabilized RGB IMAGE frames [T,H,W,3] blended with occlusion-gated warped previous output; connect to video save or preview nodes.",)
     DESCRIPTION = (
         "Lock frame-to-frame geometry / kill jitter: blends every frame with the "
         "occlusion-masked, flow-aligned PREVIOUS output frame (FlowVid/FRESCO "

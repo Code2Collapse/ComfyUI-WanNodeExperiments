@@ -90,6 +90,7 @@ class OviMMAudioVAELoader:
 
     RETURN_TYPES = ("MMAUDIOVAE",)
     RETURN_NAMES = ("mmaudio_vae",)
+    OUTPUT_TOOLTIPS = ("Loaded 16 kHz MMAudio VAE and BigVGAN vocoder; connect to WanVideo Encode/Decode Ovi Audio.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper/Ovi"
     DESCRIPTION = "Loads MMAudio VAE for Ovi audio generation"
@@ -123,6 +124,7 @@ class WanVideoDecodeOviAudio:
 
     RETURN_TYPES = ("AUDIO",)
     RETURN_NAMES = ("audio",)
+    OUTPUT_TOOLTIPS = ("Decoded 16 kHz audio waveform dictionary synthesized from Ovi audio latents; connect to an audio preview or save node.",)
     FUNCTION = "decode"
     CATEGORY = "WanVideoWrapper/Ovi"
 
@@ -153,6 +155,7 @@ class WanVideoEncodeOviAudio:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("samples",)
+    OUTPUT_TOOLTIPS = ("Latent dictionary containing encoded Ovi audio latents; connect to WanVideo Add MMAudio To Latents or WanVideo Sampler.",)
     FUNCTION = "decode"
     CATEGORY = "WanVideoWrapper/Ovi"
 
@@ -185,6 +188,7 @@ class WanVideoAddOviAudioToLatents:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("samples",)
+    OUTPUT_TOOLTIPS = ("Combined latent dictionary with Ovi audio latents merged into the video latents; connect to WanVideo Sampler.",)
     FUNCTION = "decode"
     CATEGORY = "WanVideoWrapper/Ovi"
 
@@ -204,6 +208,7 @@ class WanVideoEmptyMMAudioLatents:
 
     RETURN_TYPES = ("LATENT",)
     RETURN_NAMES = ("samples",)
+    OUTPUT_TOOLTIPS = ("Zero-initialized Ovi audio latent dictionary of the specified sequence length; connect to WanVideo Add MMAudio To Latents or WanVideo Sampler.",)
     FUNCTION = "decode"
     CATEGORY = "WanVideoWrapper/Ovi"
 
@@ -227,6 +232,7 @@ class WanVideoOviCFG:
 
     RETURN_TYPES = ("WANVIDEOTEXTEMBEDS", )
     RETURN_NAMES = ("text_embeds",)
+    OUTPUT_TOOLTIPS = ("Updated text embeddings dictionary with Ovi audio CFG scale and negative embeddings; connect to WanVideo Sampler.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper/Ovi"
     DESCRIPTION = "Adds Ovi negative text embeddings and audio CFG scale to the text embeddings dictionary"

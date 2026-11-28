@@ -63,6 +63,7 @@ class WhisperModelLoader:
 
     RETURN_TYPES = ("WHISPERMODEL",)
     RETURN_NAMES = ("whisper_model", )
+    OUTPUT_TOOLTIPS = ("Loaded Whisper audio encoder and feature extractor; connect to HuMoEmbeds.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -139,6 +140,7 @@ class HuMoEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", )
     RETURN_NAMES = ("image_embeds", )
+    OUTPUT_TOOLTIPS = ("HuMo audio and reference-image conditioning embeddings; connect to the image_embeds input of a WanVideo sampler.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 
@@ -264,6 +266,7 @@ class WanVideoCombineEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Merged image embeddings dictionary combining keys from embeds_1 and embeds_2; connect to a WanVideo sampler node.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
     EXPERIMENTAL = True

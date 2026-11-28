@@ -332,6 +332,7 @@ class WanVideoBlockSwap:
         }
     RETURN_TYPES = ("BLOCKSWAPARGS",)
     RETURN_NAMES = ("block_swap_args",)
+    OUTPUT_TOOLTIPS = ("Block-swapping configuration dict for offloading transformer blocks to CPU. Connect to WanVideoModelLoader or WanVideoSetBlockSwap.",)
     FUNCTION = "setargs"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Settings for block swapping, reduces VRAM use by swapping blocks to CPU memory"
@@ -349,6 +350,7 @@ class WanVideoVRAMManagement:
         }
     RETURN_TYPES = ("VRAM_MANAGEMENTARGS",)
     RETURN_NAMES = ("vram_management_args",)
+    OUTPUT_TOOLTIPS = ("DiffSynth-Studio VRAM management settings dict specifying the offload percentage. Connect to WanVideoModelLoader's vram_management_args input.",)
     FUNCTION = "setargs"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Alternative offloading method from DiffSynth-Studio, more aggressive in reducing memory use than block swapping, but can be slower"
@@ -376,6 +378,7 @@ class WanVideoTorchCompileSettings:
         }
     RETURN_TYPES = ("WANCOMPILEARGS",)
     RETURN_NAMES = ("torch_compile_args",)
+    OUTPUT_TOOLTIPS = ("torch.compile configuration dict. Connect to WanVideoModelLoader, WanVideoVAELoader, or WanVideoUni3C_ControlnetLoader.",)
     FUNCTION = "set_args"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "torch.compile settings, when connected to the model loader, torch.compile of the selected layers is attempted. Requires Triton and torch > 2.7.0 is recommended"
@@ -419,6 +422,7 @@ class WanVideoLoraSelect:
 
     RETURN_TYPES = ("WANVIDLORA",)
     RETURN_NAMES = ("lora", )
+    OUTPUT_TOOLTIPS = ("List of selected LoRA configs (path, strength, block filters, merge settings). Connect to WanVideoModelLoader, WanVideoSetLoRAs, or another LoRA selector's prev_lora.",)
     FUNCTION = "getlorapath"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Select a LoRA model from ComfyUI/models/loras"
@@ -551,6 +555,7 @@ class WanVideoLoraSelectMulti:
 
     RETURN_TYPES = ("WANVIDLORA",)
     RETURN_NAMES = ("lora", )
+    OUTPUT_TOOLTIPS = ("List of selected LoRA configs from the multi-slot selector (or None if all skipped). Connect to WanVideoModelLoader, WanVideoSetLoRAs, or prev_lora.",)
     FUNCTION = "getlorapath"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Select a LoRA model from ComfyUI/models/loras"
@@ -596,6 +601,7 @@ class WanVideoVACEModelSelect:
 
     RETURN_TYPES = ("VACEPATH",)
     RETURN_NAMES = ("extra_model", )
+    OUTPUT_TOOLTIPS = ("List containing the selected VACE model file path. Connect to WanVideoModelLoader's extra_model input or WanVideoExtraModelSelect.",)
     FUNCTION = "getvacepath"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "VACE model to use when not using model that has it included, loaded from 'ComfyUI/models/diffusion_models'"
@@ -618,6 +624,7 @@ class WanVideoExtraModelSelect:
 
     RETURN_TYPES = ("VACEPATH",)
     RETURN_NAMES = ("extra_model", )
+    OUTPUT_TOOLTIPS = ("List of extra model file paths (e.g., VACE, MTV Crafter, Ovi audio) to merge into the main model. Connect to WanVideoModelLoader's extra_model input.",)
     FUNCTION = "getmodelpath"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Extra model to load and add to the main model, ie. VACE or MTV Crafter 'ComfyUI/models/diffusion_models'"
@@ -764,6 +771,7 @@ class WanVideoSetLoRAs:
 
     RETURN_TYPES = ("WANVIDEOMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Cloned Wan video model with unmerged LoRA patches attached for on-the-fly linear application. Connect to the sampler's model input.",)
     FUNCTION = "setlora"
     CATEGORY = "WanVideoWrapper"
     EXPERIMENTAL = True
@@ -1062,6 +1070,7 @@ class WanVideoSetAttentionModeOverride:
 
     RETURN_TYPES = ("WANVIDEOMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Cloned Wan video model with attention_mode_override set for the selected steps and blocks. Connect to the sampler's model input.",)
     FUNCTION = "getmodelpath"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Override the attention mode for the model for specific step and/or block range"
@@ -1093,6 +1102,7 @@ class WanVideoUltraVicoSettings:
 
     RETURN_TYPES = ("WANVIDEOMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Cloned Wan video model with UltraViCo decay alpha set in transformer options. Connect to the sampler's model input.",)
     FUNCTION = "getmodelpath"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Set UltraVico parameters, attention mode still needs to be set to sageattn_ultravico, https://github.com/thu-ml/DiT-Extrapolation"
@@ -1133,6 +1143,7 @@ class WanVideoModelLoader:
 
     RETURN_TYPES = ("WANVIDEOMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Loaded Wan video diffusion model patcher. Connect to WanVideoSampler, WanVideoSamplerv2, WanVideoSetLoRAs, or WanVideoSetBlockSwap.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -1934,6 +1945,7 @@ class WanVideoVAELoader:
 
     RETURN_TYPES = ("WANVAE",)
     RETURN_NAMES = ("vae", )
+    OUTPUT_TOOLTIPS = ("Loaded Wan VAE model for encoding images/videos to latents and decoding sampled latents. Connect to encode, decode, or embeds nodes.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Loads Wan VAE model from 'ComfyUI/models/vae'"
@@ -1983,6 +1995,7 @@ class WanVideoTinyVAELoader:
 
     RETURN_TYPES = ("WANVAE",)
     RETURN_NAMES = ("vae", )
+    OUTPUT_TOOLTIPS = ("Loaded TAEHV approximate tiny VAE for fast, low-VRAM encoding and decoding. Connect to encode or decode nodes.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Loads Wan VAE model from 'ComfyUI/models/vae_approx'"
@@ -2018,6 +2031,7 @@ class LoadWanVideoT5TextEncoder:
 
     RETURN_TYPES = ("WANTEXTENCODER",)
     RETURN_NAMES = ("wan_t5_model", )
+    OUTPUT_TOOLTIPS = ("Loaded Wan UMT5-XXL text encoder dict. Connect to WanVideoTextEncode or WanVideoTextEncodeSingle.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Loads Wan text_encoder model from 'ComfyUI/models/LLM'"
@@ -2130,6 +2144,7 @@ class LoadWanVideoClipTextEncoder:
 
     RETURN_TYPES = ("CLIP_VISION",)
     RETURN_NAMES = ("wan_clip_vision", )
+    OUTPUT_TOOLTIPS = ("Loaded CLIP Vision encoder model. Connect to WanVideoClipVisionEncode or WanVideoClipVisionEncodeV2.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Loads Wan clip_vision model from 'ComfyUI/models/clip_vision'"

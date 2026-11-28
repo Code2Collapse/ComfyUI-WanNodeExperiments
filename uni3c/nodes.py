@@ -34,6 +34,7 @@ class WanVideoUni3C_ControlnetLoader:
 
     RETURN_TYPES = ("WANVIDEOCONTROLNET",)
     RETURN_NAMES = ("controlnet", )
+    OUTPUT_TOOLTIPS = ("Loaded Uni3C ControlNet model. Connect to WanVideoUni3C_embeds.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -150,6 +151,7 @@ class WanVideoUni3C_embeds:
 
     RETURN_TYPES = ("UNI3C_EMBEDS", )
     RETURN_NAMES = ("uni3c_embeds",)
+    OUTPUT_TOOLTIPS = ("Uni3C ControlNet guidance and render-latent embeddings dict. Connect to the sampler's uni3c_embeds input.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 

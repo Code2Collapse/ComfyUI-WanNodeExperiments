@@ -33,6 +33,7 @@ class DownloadAndLoadWav2VecModel:
 
     RETURN_TYPES = ("WAV2VECMODEL",)
     RETURN_NAMES = ("wav2vec_model", )
+    OUTPUT_TOOLTIPS = ("Loaded Wav2Vec2 audio encoder model and processor; connect to FantasyTalkingWav2VecEmbeds.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -95,6 +96,7 @@ class FantasyTalkingModelLoader:
 
     RETURN_TYPES = ("FANTASYTALKINGMODEL",)
     RETURN_NAMES = ("model", )
+    OUTPUT_TOOLTIPS = ("Loaded FantasyTalking audio projection model; connect to FantasyTalkingWav2VecEmbeds.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
 
@@ -138,6 +140,7 @@ class FantasyTalkingWav2VecEmbeds:
 
     RETURN_TYPES = ("FANTASYTALKING_EMBEDS", )
     RETURN_NAMES = ("fantasytalking_embeds",)
+    OUTPUT_TOOLTIPS = ("Projected FantasyTalking audio conditioning embeddings and scales; connect to a WanVideo sampler node.",)
     FUNCTION = "process"
     CATEGORY = "WanVideoWrapper"
 

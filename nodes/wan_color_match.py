@@ -37,6 +37,7 @@ class WanAnchorColorMatchC2C:
     FUNCTION = "match"
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("images",)
+    OUTPUT_TOOLTIPS = ("Color-matched RGB IMAGE frames [B,H,W,3] anchored to the chosen frame to prevent temporal drift; connect to video save or preview nodes.",)
     DESCRIPTION = (
         "Remove Wan colour/contrast DRIFT in long / extended / looped video by "
         "matching every frame to a fixed anchor (first frame or a wired reference), "

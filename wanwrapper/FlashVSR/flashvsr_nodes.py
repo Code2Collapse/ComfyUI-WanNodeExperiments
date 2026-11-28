@@ -18,6 +18,7 @@ class WanVideoAddFlashVSRInput:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Image embeddings dictionary with FlashVSR low-resolution reference frames and strength attached; connect to the sampler's image_embeds input.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -44,6 +45,7 @@ class WanVideoFlashVSRDecoderLoader:
 
     RETURN_TYPES = ("WANVAE",)
     RETURN_NAMES = ("vae", )
+    OUTPUT_TOOLTIPS = ("Loaded FlashVSR TCDecoder VAE model; connect to a WanVideo decode node's vae input.",)
     FUNCTION = "loadmodel"
     CATEGORY = "WanVideoWrapper"
     DESCRIPTION = "Loads Wan VAE model from 'ComfyUI/models/vae'"

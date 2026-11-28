@@ -23,6 +23,7 @@ class WanVideoAddOneToAllReferenceEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Updated image embeddings dictionary with OneToAll reference latents attached; connect to WanVideo Add OneToAll Pose Embeds or WanVideo Sampler.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -74,6 +75,7 @@ class WanVideoAddOneToAllPoseEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS",)
     RETURN_NAMES = ("image_embeds",)
+    OUTPUT_TOOLTIPS = ("Updated image embeddings dictionary with OneToAll pose control tensors attached; connect to WanVideo Sampler.",)
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
@@ -112,6 +114,10 @@ class WanVideoAddOneToAllExtendEmbeds:
 
     RETURN_TYPES = ("WANVIDIMAGE_EMBEDS", "IMAGE",)
     RETURN_NAMES = ("image_embeds", "pose_slice",)
+    OUTPUT_TOOLTIPS = (
+        "Updated image embeddings dictionary with previous OneToAll continuation latents attached; connect to WanVideo Add OneToAll Pose Embeds or WanVideo Sampler.",
+        "Sliced pose image frames for the current generation window (or a blank placeholder if no pose_images are provided); connect to WanVideo Add OneToAll Pose Embeds.",
+    )
     FUNCTION = "add"
     CATEGORY = "WanVideoWrapper"
 
