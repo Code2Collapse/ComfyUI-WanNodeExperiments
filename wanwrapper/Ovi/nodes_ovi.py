@@ -84,7 +84,7 @@ class OviMMAudioVAELoader:
             "required": {
                 "vae": (s.all_files, {"tooltip": "MMAudio VAE 16k (v1-16.pth) model from models/vae or models/mmaudio"}),
                 "vocoder": (s.all_files, {"tooltip": "BigVGAN vocoder (best_netG.pt) from models/vae or models/mmaudio"}),
-                "precision": (["bf16", "fp16", "fp32"], {"default": "bf16"}),
+                "precision": (["bf16", "fp16", "fp32"], {"default": "bf16", "tooltip": "Floating-point precision used for loading the MMAudio VAE and vocoder"}),
             }
         }
 
@@ -116,8 +116,8 @@ class WanVideoDecodeOviAudio:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "mmaudio_vae": ("MMAUDIOVAE",),
-                    "samples": ("LATENT",),
+                    "mmaudio_vae": ("MMAUDIOVAE", {"tooltip": "Loaded MMAudio VAE and BigVGAN vocoder used to synthesize waveform audio"}),
+                    "samples": ("LATENT", {"tooltip": "Sampler output latents containing the generated Ovi audio latent tensor"}),
                 }
         }
 
@@ -146,8 +146,8 @@ class WanVideoEncodeOviAudio:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "mmaudio_vae": ("MMAUDIOVAE",),
-                    "audio": ("AUDIO",),
+                    "mmaudio_vae": ("MMAUDIOVAE", {"tooltip": "Loaded MMAudio VAE used to encode audio into Ovi latent space"}),
+                    "audio": ("AUDIO", {"tooltip": "Input audio waveform (resampled to 16 kHz) to encode into Ovi audio latents"}),
                 }
         }
 
@@ -178,8 +178,8 @@ class WanVideoAddOviAudioToLatents:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "original_samples": ("LATENT",),
-                    "audio_samples": ("LATENT",),
+                    "original_samples": ("LATENT", {"tooltip": "Base video latent dictionary to attach Ovi audio latents to"}),
+                    "audio_samples": ("LATENT", {"tooltip": "Encoded Ovi audio latent dictionary produced by WanVideoEncodeOviAudio"}),
                 }
         }
 
@@ -217,11 +217,11 @@ class WanVideoOviCFG:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "original_text_embeds": ("WANVIDEOTEXTEMBEDS",),
-            "ovi_audio_cfg": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 100.0, "step": 0.01}),
+            "original_text_embeds": ("WANVIDEOTEXTEMBEDS", {"tooltip": "Base text embeddings dictionary to attach Ovi audio CFG settings to"}),
+            "ovi_audio_cfg": ("FLOAT", {"default": 3.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Classifier-Free Guidance scale for Ovi audio generation; higher values follow audio tags more strongly, lower values reduce audio contrast"}),
             },
             "optional": {
-                "ovi_negative_text_embeds": ("WANVIDEOTEXTEMBEDS",),
+                "ovi_negative_text_embeds": ("WANVIDEOTEXTEMBEDS", {"tooltip": "Optional negative text embeddings specifically for the Ovi audio stream (defaults to positive prompt embeddings if omitted)"}),
             }
         }
 

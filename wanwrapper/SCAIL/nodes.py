@@ -9,9 +9,9 @@ class WanVideoAddSCAILReferenceEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach SCAIL reference latents to"}),
                     "vae": ("WANVAE", {"tooltip": "VAE model"}),
-                    "ref_image": ("IMAGE",),
+                    "ref_image": ("IMAGE", {"tooltip": "Reference appearance image encoded by the VAE for SCAIL identity conditioning"}),
                     "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "Strength of the reference embedding"}),
                     "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percentage of the embedding application"}),
                     "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percentage of the embedding application"}),
@@ -51,7 +51,7 @@ class WanVideoAddSCAILPoseEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach SCAIL pose latents to"}),
                     "vae": ("WANVAE", {"tooltip": "VAE model"}),
                     "pose_images": ("IMAGE", {"tooltip": "Pose images for the entire video"}),
                     "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "Strength of the pose control"}),

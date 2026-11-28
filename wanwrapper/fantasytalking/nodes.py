@@ -22,10 +22,10 @@ class DownloadAndLoadWav2VecModel:
                     [
                     "TencentGameMate/chinese-wav2vec2-base",
                     "facebook/wav2vec2-base-960h"
-                    ],
+                    ], {"tooltip": "HuggingFace Wav2Vec2 speech encoder model to download if missing and load from ComfyUI/models/transformers"}
                 ),
 
-            "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16"}),
+            "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16", "tooltip": "Floating-point precision used for the Wav2Vec2 encoder weights"}),
             "load_device": (["main_device", "offload_device"], {"default": "main_device", "tooltip": "Initial device to load the model to, NOT recommended with the larger models unless you have 48GB+ VRAM"}),
             },
         }
@@ -89,7 +89,7 @@ class FantasyTalkingModelLoader:
             "required": {
                 "model": (folder_paths.get_filename_list("diffusion_models"), {"tooltip": "These models are loaded from the 'ComfyUI/models/diffusion_models' -folder",}),
 
-            "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16"}),
+            "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16", "tooltip": "Floating-point precision used for loading the FantasyTalking audio projection model"}),
             },
         }
 
@@ -126,11 +126,11 @@ class FantasyTalkingWav2VecEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "wav2vec_model": ("WAV2VECMODEL",),
-            "fantasytalking_model": ("FANTASYTALKINGMODEL",),
-            "audio": ("AUDIO",),
-            "num_frames": ("INT", {"default": 81, "min": 1, "max": 1000, "step": 1}),
-            "fps": ("FLOAT", {"default": 23.0, "min": 1.0, "max": 60.0, "step": 0.1}),
+            "wav2vec_model": ("WAV2VECMODEL", {"tooltip": "Loaded Wav2Vec2 speech encoder model with processor"}),
+            "fantasytalking_model": ("FANTASYTALKINGMODEL", {"tooltip": "Loaded FantasyTalking audio projection adapter model"}),
+            "audio": ("AUDIO", {"tooltip": "Input speech audio clipped to num_frames / fps seconds and resampled to 16 kHz"}),
+            "num_frames": ("INT", {"default": 81, "min": 1, "max": 1000, "step": 1, "tooltip": "Target video frame count used to slice audio and split projected audio tokens"}),
+            "fps": ("FLOAT", {"default": 23.0, "min": 1.0, "max": 60.0, "step": 0.1, "tooltip": "Video frame rate used to convert num_frames into audio duration"}),
             "audio_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.1, "tooltip": "Strength of the audio conditioning"}),
             "audio_cfg_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.1, "tooltip": "When not 1.0, an extra model pass without audio conditioning is done: slower inference but more motion is allowed"}),
             },

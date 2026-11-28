@@ -108,30 +108,30 @@ class WanVideoDiffusionForcingSampler:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "model": ("WANVIDEOMODEL",),
-                "text_embeds": ("WANVIDEOTEXTEMBEDS", ),
-                "image_embeds": ("WANVIDIMAGE_EMBEDS", ),
+                "model": ("WANVIDEOMODEL", {"tooltip": "SkyReels Diffusion Forcing Wan video model to sample with"}),
+                "text_embeds": ("WANVIDEOTEXTEMBEDS", {"tooltip": "Encoded text prompt embeddings for positive and negative conditioning"}),
+                "image_embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Image or video conditioning embeddings providing target shape and optional VACE/I2V inputs"}),
                 "addnoise_condition": ("INT", {"default": 10, "min": 0, "max": 1000, "tooltip": "Improves consistency in long video generation"}),
-                "fps": ("FLOAT", {"default": 24.0, "min": 1.0, "max": 120.0, "step": 0.01}),
-                "steps": ("INT", {"default": 30, "min": 1}),
-                "cfg": ("FLOAT", {"default": 6.0, "min": 0.0, "max": 30.0, "step": 0.01}),
-                "shift": ("FLOAT", {"default": 8.0, "min": 0.0, "max": 1000.0, "step": 0.01}),
-                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "fps": ("FLOAT", {"default": 24.0, "min": 1.0, "max": 120.0, "step": 0.01, "tooltip": "Target frame rate used by models with fps embeddings"}),
+                "steps": ("INT", {"default": 30, "min": 1, "tooltip": "Number of denoising steps; higher values improve detail at the cost of slower sampling"}),
+                "cfg": ("FLOAT", {"default": 6.0, "min": 0.0, "max": 30.0, "step": 0.01, "tooltip": "Classifier-Free Guidance scale; higher values enforce stricter prompt adherence, 1.0 disables CFG"}),
+                "shift": ("FLOAT", {"default": 8.0, "min": 0.0, "max": 1000.0, "step": 0.01, "tooltip": "Flow-matching timestep shift factor; higher values allocate more steps to high-noise structure"}),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "tooltip": "Random seed for initial noise generation"}),
                 "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Moves the model to the offload device after sampling"}),
                 "scheduler": (["unipc", "unipc/beta", "euler", "euler/beta", "lcm", "lcm/beta"],
                     {
-                        "default": 'unipc'
+                        "default": 'unipc', "tooltip": "Noise scheduler algorithm (and optional beta sigma spacing) for denoising steps"
                     }),
             },
             "optional": {
                 "samples": ("LATENT", {"tooltip": "init Latents to use for video2video process"} ),
                 "prefix_samples": ("LATENT", {"tooltip": "prefix latents"} ),
-                "denoise_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01}),
-                "cache_args": ("CACHEARGS", ),
-                "slg_args": ("SLGARGS", ),
+                "denoise_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Denoising strength for video-to-video sampling; 1.0 denoises from pure noise, lower values keep more of input samples"}),
+                "cache_args": ("CACHEARGS", {"tooltip": "Caching configuration (TeaCache/MagCache) to speed up generation"}),
+                "slg_args": ("SLGARGS", {"tooltip": "Skip-Layer Guidance configuration to drop selected blocks during unconditional pass"}),
                 "rope_function": (["default", "comfy"], {"default": "comfy", "tooltip": "Comfy's RoPE implementation doesn't use complex numbers and can thus be compiled, that should be a lot faster when using torch.compile"}),
-                "experimental_args": ("EXPERIMENTALARGS", ),
-                "unianimate_poses": ("UNIANIMATE_POSE", ),
+                "experimental_args": ("EXPERIMENTALARGS", {"tooltip": "Experimental sampling overrides such as FreSca and CFG-Zero*"}),
+                "unianimate_poses": ("UNIANIMATE_POSE", {"tooltip": "UniAnimate pose conditioning inputs"}),
             }
         }
 

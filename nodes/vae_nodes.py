@@ -147,14 +147,17 @@ class RefDecoderVAEDecode:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "samples": ("LATENT",),
-                "vae": ("VAE",),
-                "reference_image": ("IMAGE",),
-                "dropout_rate": ("FLOAT", {"default": 0.1, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "samples": ("LATENT", {"tooltip": "Video or image latent samples to decode."}),
+                "vae": ("VAE", {"tooltip": "Wan VAE model used to decode the latent."}),
+                "reference_image": ("IMAGE", {"tooltip": "Reference frame whose color statistics and high-frequency detail are transferred onto decoded frames."}),
+                "dropout_rate": ("FLOAT", {"default": 0.1, "min": 0.0, "max": 1.0, "step": 0.01,
+                                           "tooltip": "Reduces reference influence (1 - dropout_rate). Raising weakens reference color and detail transfer; lowering toward 0 applies full transfer."}),
             },
             "optional": {
-                "detail_weight": ("FLOAT", {"default": 0.25, "min": 0.0, "max": 2.0, "step": 0.01}),
-                "color_match_method": (["reinhard", "mkl", "hm-mvgd"], {"default": "reinhard"}),
+                "detail_weight": ("FLOAT", {"default": 0.25, "min": 0.0, "max": 2.0, "step": 0.01,
+                                            "tooltip": "Strength of high-frequency Laplacian detail transferred from the reference image. Raising sharpens transferred detail; 0 disables it."}),
+                "color_match_method": (["reinhard", "mkl", "hm-mvgd"], {"default": "reinhard",
+                                                                        "tooltip": "Color transfer algorithm used to match decoded frames to the reference image."}),
             },
         }
 
@@ -212,15 +215,18 @@ class WanLockedDecode:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "samples": ("LATENT",),
-                "vae": ("VAE",),
-                "reference_frame": ("IMAGE",),
+                "samples": ("LATENT", {"tooltip": "Video latent samples to decode."}),
+                "vae": ("VAE", {"tooltip": "Wan VAE model used to decode the latent."}),
+                "reference_frame": ("IMAGE", {"tooltip": "Reference frame whose color distribution is locked onto decoded frames."}),
                 "max_tile_size": ("INT", {"default": 0, "min": 0, "max": 4096, "step": 64,
                                           "tooltip": "0 = fully non-tiled (largest)."}),
-                "color_match_method": (["reinhard", "mkl", "hm-mvgd"], {"default": "reinhard"}),
-                "apply_every_window": ("BOOLEAN", {"default": True}),
+                "color_match_method": (["reinhard", "mkl", "hm-mvgd"], {"default": "reinhard",
+                                                                        "tooltip": "Color matching method used to align decoded frames to the reference frame."}),
+                "apply_every_window": ("BOOLEAN", {"default": True,
+                                                   "tooltip": "Color-match each temporal window separately instead of across the whole clip at once."}),
             },
-            "optional": {"window_size": ("INT", {"default": 16, "min": 1, "max": 1024})},
+            "optional": {"window_size": ("INT", {"default": 16, "min": 1, "max": 1024,
+                                                 "tooltip": "Number of decoded frames per color-lock window when apply_every_window is enabled. Raising widens each window; lowering matches smaller chunks."})},
         }
 
     RETURN_TYPES = ("IMAGE",)
@@ -270,15 +276,18 @@ class WaveletColorLock:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "reference_frame": ("IMAGE",),
-                "wavelet_levels": ("INT", {"default": 2, "min": 1, "max": 5}),
-                "lock_subbands": (["LLL only", "LLL+LLH", "all-low"], {"default": "LLL only"}),
-                "cache_mode": ("BOOLEAN", {"default": False}),
+                "reference_frame": ("IMAGE", {"tooltip": "Reference frame whose low-frequency wavelet subbands are matched."}),
+                "wavelet_levels": ("INT", {"default": 2, "min": 1, "max": 5,
+                                           "tooltip": "Number of Haar wavelet decomposition levels. Raising locks broader color structure; lowering restricts locking to finer bands."}),
+                "lock_subbands": (["LLL only", "LLL+LLH", "all-low"], {"default": "LLL only",
+                                                                       "tooltip": "Which low-frequency wavelet subbands to match to the reference frame."}),
+                "cache_mode": ("BOOLEAN", {"default": False,
+                                           "tooltip": "Cache-key flag reserved for wavelet decode state tracking."}),
             },
             "optional": {
-                "images": ("IMAGE",),
-                "samples": ("LATENT",),
-                "vae": ("VAE",),
+                "images": ("IMAGE", {"tooltip": "Pre-decoded video frames to color-lock directly; if omitted, samples and vae are decoded."}),
+                "samples": ("LATENT", {"tooltip": "Latent samples to decode with vae when images is not connected."}),
+                "vae": ("VAE", {"tooltip": "Wan VAE used to decode samples when images is not connected."}),
             },
         }
 
@@ -325,12 +334,14 @@ class TemporalCausalVAEDecode:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "samples": ("LATENT",),
-                "vae": ("VAE",),
+                "samples": ("LATENT", {"tooltip": "Video latent samples to decode in overlapping temporal chunks."}),
+                "vae": ("VAE", {"tooltip": "Wan VAE model used to decode each temporal chunk."}),
                 "temporal_overlap": ("INT", {"default": 9, "min": 0, "max": 64,
                                              "tooltip": "Overlapping pixel frames cross-faded between windows."}),
-                "spatial_tile_size": ("INT", {"default": 512, "min": 0, "max": 4096, "step": 64}),
-                "spatial_overlap": ("INT", {"default": 64, "min": 0, "max": 512, "step": 16}),
+                "spatial_tile_size": ("INT", {"default": 512, "min": 0, "max": 4096, "step": 64,
+                                              "tooltip": "Spatial tile size in pixels for tiled VAE decode (0 disables spatial tiling). Raising reduces seam artifacts at higher VRAM cost; lowering saves VRAM."}),
+                "spatial_overlap": ("INT", {"default": 64, "min": 0, "max": 512, "step": 16,
+                                            "tooltip": "Spatial overlap in pixels between adjacent tiles. Raising smooths tile seams at extra compute; lowering reduces overlap."}),
             },
             "optional": {
                 "latent_window": ("INT", {"default": 16, "min": 2, "max": 256,
@@ -406,11 +417,13 @@ class YUVColorLockDecode:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "samples": ("LATENT",),
-                "vae": ("VAE",),
-                "reference_frame": ("IMAGE",),
-                "yuv_lock_mode": (["luma_only", "chroma_only", "both"], {"default": "luma_only"}),
-                "chroma_blend": ("FLOAT", {"default": 0.7, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "samples": ("LATENT", {"tooltip": "Video or image latent samples to decode."}),
+                "vae": ("VAE", {"tooltip": "Wan VAE model used to decode the latent."}),
+                "reference_frame": ("IMAGE", {"tooltip": "Reference frame whose luma or chroma statistics are matched in YCbCr space."}),
+                "yuv_lock_mode": (["luma_only", "chroma_only", "both"], {"default": "luma_only",
+                                                                        "tooltip": "Which channels to color-match: luma_only matches chroma while keeping generated brightness; chroma_only matches luma; both matches all channels."}),
+                "chroma_blend": ("FLOAT", {"default": 0.7, "min": 0.0, "max": 1.0, "step": 0.01,
+                                           "tooltip": "Blend strength toward the reference-matched YCbCr channels. Raising matches the reference more strongly; 0 leaves decoded colors unchanged."}),
             },
         }
 
@@ -465,9 +478,11 @@ class Latent3DAntiAlias:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "samples": ("LATENT",),
-                "spatial_sigma": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 5.0, "step": 0.05}),
-                "temporal_sigma": ("FLOAT", {"default": 0.4, "min": 0.0, "max": 5.0, "step": 0.05}),
+                "samples": ("LATENT", {"tooltip": "Latent tensor to apply edge-aware 3D anti-aliasing to."}),
+                "spatial_sigma": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 5.0, "step": 0.05,
+                                            "tooltip": "Spatial Gaussian smoothing sigma in latent space. Raising blurs spatial noise more strongly; 0 disables spatial filtering."}),
+                "temporal_sigma": ("FLOAT", {"default": 0.4, "min": 0.0, "max": 5.0, "step": 0.05,
+                                             "tooltip": "Temporal Gaussian smoothing sigma across latent frames. Raising reduces temporal shimmer; 0 disables temporal filtering."}),
                 "threshold": ("FLOAT", {"default": 0.05, "min": 0.0, "max": 1.0, "step": 0.01,
                                         "tooltip": "Edge preservation: higher keeps more edges sharp."}),
             },
@@ -551,16 +566,18 @@ class WanVAEDecodeTiled:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "samples": ("LATENT",),
-                "vae": ("VAE",),
+                "samples": ("LATENT", {"tooltip": "Video or image latent samples to decode."}),
+                "vae": ("VAE", {"tooltip": "Wan VAE model used to decode the latent."}),
                 "tile_size": ("INT", {"default": 512, "min": 0, "max": 4096, "step": 64,
                                       "tooltip": "0 = no spatial tiling."}),
-                "overlap": ("INT", {"default": 64, "min": 0, "max": 512, "step": 16}),
+                "overlap": ("INT", {"default": 64, "min": 0, "max": 512, "step": 16,
+                                    "tooltip": "Spatial overlap in pixels between adjacent decode tiles. Raising reduces tile seams at extra compute; lowering saves time."}),
             },
             "optional": {
                 "temporal_tile": ("INT", {"default": 0, "min": 0, "max": 256,
                                           "tooltip": "Latent frames per temporal tile (0 = off)."}),
-                "temporal_overlap": ("INT", {"default": 8, "min": 0, "max": 64}),
+                "temporal_overlap": ("INT", {"default": 8, "min": 0, "max": 64,
+                                             "tooltip": "Overlapping latent frames between temporal tiles when supported by the VAE. Raising smooths temporal boundaries; lowering reduces overlap."}),
             },
         }
 
@@ -609,11 +626,12 @@ class WanVAEEncode:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "pixels": ("IMAGE",),
-                "vae": ("VAE",),
+                "pixels": ("IMAGE", {"tooltip": "Video frames or images to encode into Wan latent space."}),
+                "vae": ("VAE", {"tooltip": "Wan VAE model used to encode the pixels."}),
                 "tile_size": ("INT", {"default": 0, "min": 0, "max": 4096, "step": 64,
                                       "tooltip": "0 = no spatial tiling."}),
-                "overlap": ("INT", {"default": 64, "min": 0, "max": 512, "step": 16}),
+                "overlap": ("INT", {"default": 64, "min": 0, "max": 512, "step": 16,
+                                    "tooltip": "Spatial overlap in pixels between adjacent encode tiles. Raising reduces tile seams; lowering reduces redundant compute."}),
             },
             "optional": {
                 "frames": (list(FRAME_MODES), {

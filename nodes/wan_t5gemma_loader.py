@@ -245,9 +245,11 @@ class WanT5GemmaTextEncode:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {
-            "t5gemma": ("T5GEMMA_ENCODER",),
-            "text": ("STRING", {"multiline": True, "default": ""}),
-            "max_tokens": ("INT", {"default": 512, "min": 8, "max": 8192}),
+            "t5gemma": ("T5GEMMA_ENCODER", {"tooltip": "Loaded T5Gemma encoder bundle from WanT5GemmaLoader."}),
+            "text": ("STRING", {"multiline": True, "default": "",
+                                "tooltip": "Prompt text to tokenize and encode into T5Gemma hidden states."}),
+            "max_tokens": ("INT", {"default": 512, "min": 8, "max": 8192,
+                                   "tooltip": "Maximum token length passed to the tokenizer before truncation. Raising allows longer prompts; lowering truncates earlier and saves memory."}),
         }}
 
     RETURN_TYPES = ("CONDITIONING", "STRING")

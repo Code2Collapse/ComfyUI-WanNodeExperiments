@@ -20,15 +20,15 @@ class WanVideoImageClipEncode:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "clip_vision": ("CLIP_VISION",),
+            "clip_vision": ("CLIP_VISION", {"tooltip": "CLIP Vision model used to encode the input image into visual embeddings"}),
             "image": ("IMAGE", {"tooltip": "Image to encode"}),
-            "vae": ("WANVAE",),
+            "vae": ("WANVAE", {"tooltip": "Wan VAE model used to encode the image into latent space"}),
             "generation_width": ("INT", {"default": 832, "min": 64, "max": 8096, "step": 8, "tooltip": "Width of the image to encode"}),
             "generation_height": ("INT", {"default": 480, "min": 64, "max": 8096, "step": 8, "tooltip": "Height of the image to encode"}),
             "num_frames": ("INT", {"default": 81, "min": 1, "max": 10000, "step": 4, "tooltip": "Number of frames to encode"}),
             },
             "optional": {
-                "force_offload": ("BOOLEAN", {"default": True}),
+                "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Moves the CLIP Vision and VAE models to the offload device after encoding to free VRAM"}),
                 "noise_aug_strength": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Strength of noise augmentation, helpful for I2V where some noise can add motion and give sharper results"}),
                 "latent_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Additional latent multiplier, helpful for I2V where lower values allow for more motion"}),
                 "clip_embed_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Additional clip embed multiplier"}),

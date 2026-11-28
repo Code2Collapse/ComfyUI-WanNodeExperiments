@@ -136,7 +136,8 @@ class WanModelLoader:
         return {
             "required": {
                 "model_name": _model_field("diffusion_models", "unet"),
-                "weight_dtype": (_DTYPES, {"default": "default"}),
+                "weight_dtype": (_DTYPES, {"default": "default",
+                                           "tooltip": "Precision used when loading weights (fp16/bf16 or fp8 optimizations for lower VRAM; default uses model dtype)."}),
             },
             "optional": {
                 "force_offload": ("BOOLEAN", {"default": False,
@@ -174,10 +175,12 @@ class WanMoEExpertLoader:
             "required": {
                 "high_noise_model": _model_field("diffusion_models", "unet"),
                 "low_noise_model": _model_field("diffusion_models", "unet"),
-                "weight_dtype": (_DTYPES, {"default": "default"}),
+                "weight_dtype": (_DTYPES, {"default": "default",
+                                           "tooltip": "Precision used when loading weights (fp16/bf16 or fp8 optimizations for lower VRAM; default uses model dtype)."}),
             },
             "optional": {
-                "force_offload": ("BOOLEAN", {"default": True}),
+                "force_offload": ("BOOLEAN", {"default": True,
+                                              "tooltip": "Empty VRAM cache after loading each expert model to reduce peak memory."}),
             },
         }
 
@@ -217,9 +220,11 @@ class WanVACELoader:
         return {
             "required": {
                 "vace_model": _model_field("diffusion_models", "unet"),
-                "weight_dtype": (_DTYPES, {"default": "default"}),
+                "weight_dtype": (_DTYPES, {"default": "default",
+                                           "tooltip": "Precision used when loading VACE weights (fp16/bf16 or fp8 optimizations for lower VRAM; default uses model dtype)."}),
             },
-            "optional": {"force_offload": ("BOOLEAN", {"default": False})},
+            "optional": {"force_offload": ("BOOLEAN", {"default": False,
+                                                     "tooltip": "Empty VRAM cache after loading the VACE model."})},
         }
 
     RETURN_TYPES = ("MODEL",)
@@ -268,7 +273,8 @@ class WanGGUFModelLoader:
             "required": {
                 "gguf_name": _model_field("unet_gguf", "diffusion_models"),
             },
-            "optional": {"force_offload": ("BOOLEAN", {"default": True})},
+            "optional": {"force_offload": ("BOOLEAN", {"default": True,
+                                                     "tooltip": "Empty VRAM cache after loading the dequantized GGUF model."})},
         }
 
     RETURN_TYPES = ("MODEL",)

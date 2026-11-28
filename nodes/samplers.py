@@ -57,7 +57,7 @@ class AnyFlowModelLoader:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
+                "model": ("MODEL", {"tooltip": "Diffusion model to attach the AnyFlow NFE schedule to."}),
                 "flow_map_checkpoint": ("STRING", {"default": "", "multiline": False,
                                                    "tooltip": "Path to distilled flow-map checkpoint (optional)."}),
                 "target_nfe": ("INT", {"default": 8, "min": 1, "max": 128,
@@ -187,12 +187,16 @@ class WanMoECache:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model_high": ("MODEL",),
-                "model_low": ("MODEL",),
-                "switch_step": ("INT", {"default": 10, "min": 0, "max": 1000}),
-                "cache_mode": (["teacache", "magcache"], {"default": "teacache"}),
-                "thresh_high": ("FLOAT", {"default": 0.15, "min": 0.0, "max": 2.0, "step": 0.01}),
-                "thresh_low": ("FLOAT", {"default": 0.20, "min": 0.0, "max": 2.0, "step": 0.01}),
+                "model_high": ("MODEL", {"tooltip": "High-noise Wan 2.2 expert model to wrap with a residual cache."}),
+                "model_low": ("MODEL", {"tooltip": "Low-noise Wan 2.2 expert model to wrap with a residual cache."}),
+                "switch_step": ("INT", {"default": 10, "min": 0, "max": 1000,
+                                        "tooltip": "Sampling step index where the cache resets at the high-to-low expert boundary."}),
+                "cache_mode": (["teacache", "magcache"], {"default": "teacache",
+                                                          "tooltip": "Caching metric: teacache uses relative latent L1 change; magcache scales it by cached residual magnitude."}),
+                "thresh_high": ("FLOAT", {"default": 0.15, "min": 0.0, "max": 2.0, "step": 0.01,
+                                          "tooltip": "Accumulated change threshold for skipping steps on the high-noise expert. Raising skips more steps for speed; lowering recomputes more often for accuracy."}),
+                "thresh_low": ("FLOAT", {"default": 0.20, "min": 0.0, "max": 2.0, "step": 0.01,
+                                         "tooltip": "Accumulated change threshold for skipping steps on the low-noise expert. Raising skips more steps for speed; lowering recomputes more often for accuracy."}),
             },
         }
 
@@ -287,8 +291,9 @@ class UltraViCoAttentionDecay:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
-                "decay_factor": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with UltraViCo attention decay and RIFLEx RoPE."}),
+                "decay_factor": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01,
+                                           "tooltip": "Attention weight multiplier for tokens beyond the training window. Raising toward 1.0 weakens decay; lowering suppresses distant tokens more strongly."}),
                 "training_window": ("INT", {"default": 81, "min": 1, "max": 100000,
                                             "tooltip": "Training window (tokens on native path / frames on Kijai)."}),
                 "first_frame_decay_override": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 0.0, "step": 0.01,
@@ -394,14 +399,19 @@ class FreeLOCCorrection:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
-                "enable_vrpr": ("BOOLEAN", {"default": True}),
-                "enable_tsa": ("BOOLEAN", {"default": True}),
-                "probe_calibration_path": ("STRING", {"default": "", "multiline": False}),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with FreeLOC long-video OOD corrections."}),
+                "enable_vrpr": ("BOOLEAN", {"default": True,
+                                            "tooltip": "Enable Video-based Relative Position Re-encoding options on the model for extended sequence lengths."}),
+                "enable_tsa": ("BOOLEAN", {"default": True,
+                                           "tooltip": "Enable Tiered Sparse Attention to keep a dense local window and stride distant keys."}),
+                "probe_calibration_path": ("STRING", {"default": "", "multiline": False,
+                                                      "tooltip": "Optional path to a layer-probe file specifying which layers use TSA; empty applies TSA to all layers."}),
             },
             "optional": {
-                "local_window": ("INT", {"default": 512, "min": 16, "max": 100000}),
-                "sparse_stride": ("INT", {"default": 4, "min": 2, "max": 64}),
+                "local_window": ("INT", {"default": 512, "min": 16, "max": 100000,
+                                         "tooltip": "Token distance kept dense in Tiered Sparse Attention. Raising retains more nearby context; lowering increases sparsity."}),
+                "sparse_stride": ("INT", {"default": 4, "min": 2, "max": 64,
+                                          "tooltip": "Key stride kept outside the local window. Raising makes distant attention sparser; lowering retains more distant tokens."}),
             },
         }
 
@@ -469,15 +479,21 @@ class FreeInitNoise:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "latent": ("LATENT",),
-                "num_iters": ("INT", {"default": 1, "min": 1, "max": 10}),
-                "filter_method": (["gaussian", "butterworth", "ideal", "box"], {"default": "butterworth"}),
-                "d_s": ("FLOAT", {"default": 0.25, "min": 0.0, "max": 1.0, "step": 0.01}),
-                "d_t": ("FLOAT", {"default": 0.25, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "latent": ("LATENT", {"tooltip": "Input latent whose low frequencies are preserved and high frequencies reinitialized with noise."}),
+                "num_iters": ("INT", {"default": 1, "min": 1, "max": 10,
+                                      "tooltip": "Number of frequency-mixing passes to apply. Raising reinforces the low-frequency mixing; lowering stays closer to one pass."}),
+                "filter_method": (["gaussian", "butterworth", "ideal", "box"], {"default": "butterworth",
+                                                                                 "tooltip": "3D low-pass filter shape used to separate low-frequency structure from high-frequency noise."}),
+                "d_s": ("FLOAT", {"default": 0.25, "min": 0.0, "max": 1.0, "step": 0.01,
+                                  "tooltip": "Normalized spatial cutoff frequency. Raising preserves more spatial detail from the input latent; lowering replaces more with fresh noise."}),
+                "d_t": ("FLOAT", {"default": 0.25, "min": 0.0, "max": 1.0, "step": 0.01,
+                                  "tooltip": "Normalized temporal cutoff frequency. Raising preserves more temporal motion structure; lowering injects more fresh temporal noise."}),
             },
             "optional": {
-                "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF}),
-                "butterworth_n": ("INT", {"default": 4, "min": 1, "max": 16}),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF,
+                                 "tooltip": "Random seed for generating the high-frequency Gaussian noise."}),
+                "butterworth_n": ("INT", {"default": 4, "min": 1, "max": 16,
+                                          "tooltip": "Filter order when filter_method is butterworth. Raising sharpens the frequency cutoff; lowering makes the transition smoother."}),
             },
         }
 
@@ -583,10 +599,12 @@ class MotionMaxNoiseInit:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "latent": ("LATENT",),
-                "reference_video": ("IMAGE",),
-                "flow_strength": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01}),
-                "motion_extrapolation": ("INT", {"default": 0, "min": 0, "max": 64}),
+                "latent": ("LATENT", {"tooltip": "Input noise or video latent to warp along the reference motion."}),
+                "reference_video": ("IMAGE", {"tooltip": "Reference video frames used to estimate optical flow between consecutive frames."}),
+                "flow_strength": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01,
+                                            "tooltip": "Blend weight of the flow-warped previous latent frame into each frame. Raising locks motion more strongly to the reference; lowering keeps independent noise."}),
+                "motion_extrapolation": ("INT", {"default": 0, "min": 0, "max": 64,
+                                                 "tooltip": "Number of extra steps to repeat the last computed optical flow field beyond the reference length."}),
             },
         }
 
@@ -681,10 +699,12 @@ class WanFlowScheduler:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "steps": ("INT", {"default": 20, "min": 1, "max": 1000}),
+                "steps": ("INT", {"default": 20, "min": 1, "max": 1000,
+                                  "tooltip": "Number of sampling steps in the returned sigma schedule. Raising yields finer denoising steps; lowering speeds up sampling."}),
                 "shift": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 100.0, "step": 0.1,
                                     "tooltip": "Flow-matching shift (Wan 2.2 typically 3-8)."}),
-                "denoise": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "denoise": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01,
+                                      "tooltip": "Fraction of the sigma schedule to run. Raising toward 1.0 denoises from higher noise; lowering preserves more of the input latent."}),
             },
         }
 
@@ -722,8 +742,9 @@ class WanModelSamplingShift:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
-                "shift": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 100.0, "step": 0.1}),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with the flow-matching shift parameter."}),
+                "shift": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 100.0, "step": 0.1,
+                                    "tooltip": "Discrete flow time-shift parameter. Raising allocates more steps to higher noise levels; lowering focuses more on fine detail."}),
             },
         }
 

@@ -25,7 +25,7 @@ class WanVideoImageResizeToClosest:
             "image": ("IMAGE", {"tooltip": "Image to resize"}),
             "generation_width": ("INT", {"default": 832, "min": 64, "max": 8096, "step": 8, "tooltip": "Width of the image to encode"}),
             "generation_height": ("INT", {"default": 480, "min": 64, "max": 8096, "step": 8, "tooltip": "Height of the image to encode"}),
-            "aspect_ratio_preservation": (["keep_input", "stretch_to_new", "crop_to_new"],),
+            "aspect_ratio_preservation": (["keep_input", "stretch_to_new", "crop_to_new"], {"tooltip": "How to preserve or adapt the original image aspect ratio when snapping to the nearest target bucket size"}),
             },
         }
 
@@ -105,9 +105,9 @@ class WanVideoVACEStartToEndFrame:
             "empty_frame_level": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "White level of empty frame to use"}),
             },
             "optional": {
-                "start_image": ("IMAGE",),
-                "end_image": ("IMAGE",),
-                "control_images": ("IMAGE",),
+                "start_image": ("IMAGE", {"tooltip": "Optional starting reference frame placed at the beginning of the VACE control frame sequence"}),
+                "end_image": ("IMAGE", {"tooltip": "Optional ending reference frame placed at the end of the VACE control frame sequence"}),
+                "control_images": ("IMAGE", {"tooltip": "Optional intermediate control images inserted across the middle frames"}),
                 "inpaint_mask": ("MASK", {"tooltip": "Inpaint mask to use for the empty frames"}),
                 "start_index": ("INT", {"default": 0, "min": 0, "max": 10000, "step": 1, "tooltip": "Index to start from"}),
                 "end_index": ("INT", {"default": -1, "min": -10000, "max": 10000, "step": 1, "tooltip": "Index to end at"}),
@@ -354,7 +354,7 @@ class WanVideoLatentReScale:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "samples": ("LATENT",),
+                    "samples": ("LATENT", {"tooltip": "Input latents tensor to rescale between ComfyUI native and WanVideoWrapper normalization"}),
                     "direction": (["comfy_to_wrapper", "wrapper_to_comfy"], {"tooltip": "Direction to rescale latents, from comfy to wrapper or vice versa"}),
                 }
                 }
@@ -411,7 +411,7 @@ class WanVideoSigmaToStep:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                "sigma": ("FLOAT", {"default": 0.9, "min": 0.0, "max": 1.0, "step": 0.001}),
+                "sigma": ("FLOAT", {"default": 0.9, "min": 0.0, "max": 1.0, "step": 0.001, "tooltip": "Sigma threshold value passed out directly to step-based start/end inputs"}),
             },
         }
 
@@ -428,8 +428,8 @@ class NormalizeAudioLoudness:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "audio": ("AUDIO",),
-            "lufs": ("FLOAT", {"default": -23.0, "min": -100.0, "max": 0.0, "step": 0.1, "tool": "Loudness Units relative to Full Scale, higher LUFS values (closer to 0) mean louder audio. Lower LUFS values (more negative) mean quieter audio."}),
+            "audio": ("AUDIO", {"tooltip": "Audio input dictionary containing waveform and sample rate to loudness-normalize"}),
+            "lufs": ("FLOAT", {"default": -23.0, "min": -100.0, "max": 0.0, "step": 0.1, "tooltip": "Loudness Units relative to Full Scale, higher LUFS values (closer to 0) mean louder audio. Lower LUFS values (more negative) mean quieter audio."}),
            },
         }
 
@@ -467,7 +467,7 @@ class WanVideoPassImagesFromSamples:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "samples": ("LATENT",),
+                    "samples": ("LATENT", {"tooltip": "Latent samples dictionary that may contain pre-decoded video frames and an output path"}),
                 }
                 }
 
@@ -490,7 +490,7 @@ class FaceMaskFromPoseKeypoints:
     def INPUT_TYPES(s):
         input_types = {
             "required": {
-                "pose_kps": ("POSE_KEYPOINT",),
+                "pose_kps": ("POSE_KEYPOINT", {"tooltip": "OpenPose-style pose keypoint sequence containing detected face keypoints per frame"}),
                 "person_index": ("INT", {"default": 0, "min": 0, "max": 100, "step": 1, "tooltip": "Index of the person to start with"}),
             }
         }
@@ -672,12 +672,12 @@ class DrawGaussianNoiseOnImage:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "image": ("IMAGE", ),
-                    "mask": ("MASK", ),
+                    "image": ("IMAGE", {"tooltip": "Input image batch whose masked background pixels will be replaced with matched Gaussian noise"}),
+                    "mask": ("MASK", {"tooltip": "Subject mask where values > 0.5 are preserved and background (<= 0.5) is filled with noise"}),
                   },
                   "optional": {
                     "device": (["cpu", "gpu"], {"default": "cpu", "tooltip": "Device to use for processing"}),
-                    "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                    "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "tooltip": "Random seed for reproducible Gaussian background noise"}),
                 }
         }
 
@@ -762,7 +762,7 @@ class WanVideoPreviewEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Image embeddings dictionary to extract latent preview and mask tensors from"}),
                 }
         }
 

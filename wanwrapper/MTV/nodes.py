@@ -47,7 +47,7 @@ class DownloadAndLoadNLFModel:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "url": (model_list, {"default": "https://github.com/isarandi/nlf/releases/download/v0.3.2/nlf_l_multi_0.3.2.torchscript"}),
+                "url": (model_list, {"default": "https://github.com/isarandi/nlf/releases/download/v0.3.2/nlf_l_multi_0.3.2.torchscript", "tooltip": "Download URL for the NLF 3D human pose estimation TorchScript model"}),
              },
              "optional": {
                  "warmup": ("BOOLEAN", {"default": True, "tooltip": "Whether to warmup the model after loading"}),
@@ -218,7 +218,7 @@ class NLFPredict:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "model": ("NLFMODEL",),
+            "model": ("NLFMODEL", {"tooltip": "Loaded NLF 3D pose estimation model"}),
             "images": ("IMAGE", {"tooltip": "Input images for the model"}),
             },
             "optional": {
@@ -295,8 +295,8 @@ class DrawNLFPoses:
     def INPUT_TYPES(s):
         return {"required": {
             "poses": ("NLFPRED", {"tooltip": "Input poses for the model"}),
-            "width": ("INT", {"default": 512}),
-            "height": ("INT", {"default": 512}),
+            "width": ("INT", {"default": 512, "tooltip": "Width in pixels of the rendered NLF skeleton control video"}),
+            "height": ("INT", {"default": 512, "tooltip": "Height in pixels of the rendered NLF skeleton control video"}),
             },
             "optional": {
                 "stick_width": ("FLOAT", {"default": 4.0, "min": 0.0, "max": 1000.0, "step": 0.01, "tooltip": "Stick width multiplier"}),

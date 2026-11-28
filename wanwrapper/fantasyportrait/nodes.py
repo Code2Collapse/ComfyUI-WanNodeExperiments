@@ -102,8 +102,8 @@ class FantasyPortraitFaceDetector:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "portrait_model": ("FANTASYPORTRAITMODEL",),
-                "images": ("IMAGE",),
+                "portrait_model": ("FANTASYPORTRAITMODEL", {"tooltip": "Loaded FantasyPortrait adapter and PD-FGC motion encoder bundle"}),
+                "images": ("IMAGE", {"tooltip": "Driving portrait video frames from which head pose, eye, mouth, and emotion features are extracted"}),
             },
             "optional": {
                 "adapter_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "Scale for the adapter projection"}),
@@ -171,13 +171,13 @@ class LandmarksToImage:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "landmarks": ("LANDMARKS", {"default": []}),
+            "landmarks": ("LANDMARKS", {"default": [], "tooltip": "Detected per-frame facial landmark coordinates to render onto an image sequence"}),
             "width": ("INT", {"default": 512, "min": 1, "max": 2048, "step": 1, "tooltip": "Width of the output image"}),
             "height": ("INT", {"default": 512, "min": 1, "max": 2048, "step": 1, "tooltip": "Height of the output image"}),
            
             },
             "optional": {
-                "image": ("IMAGE", ),
+                "image": ("IMAGE", {"tooltip": "Optional background image sequence to draw landmarks onto instead of a black canvas"} ),
             },
         }
 
@@ -215,8 +215,8 @@ class WanVideoAddFantasyPortrait:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
-                    "portrait_embeds": ("PORTRAIT_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach FantasyPortrait facial expression embeddings to"}),
+                    "portrait_embeds": ("PORTRAIT_EMBEDS", {"tooltip": "Extracted FantasyPortrait adapter embeddings produced by FantasyPortraitFaceDetector"}),
                     "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Strength of the portrait embedding"}),
                     "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percentage of the embedding application"}),
                     "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percentage of the embedding application"}),
@@ -249,7 +249,7 @@ class FantasyPortraitModelLoader:
             "required": {
                 "model": (folder_paths.get_filename_list("diffusion_models"), {"tooltip": "These models are loaded from the 'ComfyUI/models/diffusion_models' -folder",}),
 
-            "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16"}),
+            "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16", "tooltip": "Floating-point precision used for the FantasyPortrait projection adapter"}),
             },
         }
 

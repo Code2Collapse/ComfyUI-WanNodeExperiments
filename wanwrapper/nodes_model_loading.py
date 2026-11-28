@@ -338,9 +338,9 @@ class WanVideoTorchCompileSettings:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "backend": (["inductor","cudagraphs"], {"default": "inductor"}),
+                "backend": (["inductor","cudagraphs"], {"default": "inductor", "tooltip": "PyTorch compilation backend; 'inductor' compiles optimized kernels via Triton, 'cudagraphs' captures CUDA graphs with lower overhead"}),
                 "fullgraph": ("BOOLEAN", {"default": False, "tooltip": "Enable full graph mode"}),
-                "mode": (["default", "max-autotune", "max-autotune-no-cudagraphs", "reduce-overhead"], {"default": "default"}),
+                "mode": (["default", "max-autotune", "max-autotune-no-cudagraphs", "reduce-overhead"], {"default": "default", "tooltip": "Compilation optimization mode; higher autotuning modes can improve throughput at the expense of longer compile time and extra VRAM"}),
                 "dynamic": ("BOOLEAN", {"default": False, "tooltip": "Enable dynamic mode"}),
                 "dynamo_cache_size_limit": ("INT", {"default": 64, "min": 0, "max": 1024, "step": 1, "tooltip": "torch._dynamo.config.cache_size_limit"}),
                 "compile_transformer_blocks_only": ("BOOLEAN", {"default": True, "tooltip": "Compile only the transformer blocks, usually enough and can make compilation faster and less error prone"}),
@@ -385,7 +385,7 @@ class WanVideoLoraSelect:
             },
             "optional": {
                 "prev_lora":("WANVIDLORA", {"default": None, "tooltip": "For loading multiple LoRAs"}),
-                "blocks":("SELECTEDBLOCKS", ),
+                "blocks":("SELECTEDBLOCKS", {"tooltip": "Optional block selection and layer filter restricting which transformer blocks this LoRA modifies"}),
                 "low_mem_load": ("BOOLEAN", {"default": False, "tooltip": "Load the LORA model with less VRAM usage, slower loading. This affects ALL LoRAs, not just the current one. No effect if merge_loras is False"}),
                 "merge_loras": ("BOOLEAN", {"default": True, "tooltip": "Merge LoRAs into the model, otherwise they are loaded on the fly. Always disabled for GGUF and scaled fp8 models. This affects ALL LoRAs, not just the current one"}),
             },
@@ -479,7 +479,7 @@ class WanVideoLoraSelectByName(WanVideoLoraSelect):
             },
             "optional": {
                 "prev_lora":("WANVIDLORA", {"default": None, "tooltip": "For loading multiple LoRAs"}),
-                "blocks":("SELECTEDBLOCKS", ),
+                "blocks":("SELECTEDBLOCKS", {"tooltip": "Optional block selection and layer filter restricting which transformer blocks this LoRA modifies"}),
                 "low_mem_load": ("BOOLEAN", {"default": False, "tooltip": "Load the LORA model with less VRAM usage, slower loading. This affects ALL LoRAs, not just the current one. No effect if merge_loras is False"}),
                 "merge_loras": ("BOOLEAN", {"default": True, "tooltip": "Merge LoRAs into the model, otherwise they are loaded on the fly. Always disabled for GGUF and scaled fp8 models. This affects ALL LoRAs, not just the current one"}),
             },
@@ -506,20 +506,20 @@ class WanVideoLoraSelectMulti:
         lora_files = ["none"] + lora_files  # Add "none" as the first option
         return {
             "required": {
-               "lora_0": (lora_files, {"default": "none"}),
+               "lora_0": (lora_files, {"default": "none", "tooltip": "First LoRA file to load from ComfyUI/models/loras ('none' skips this slot)"}),
                 "strength_0": ("FLOAT", {"default": 1.0, "min": -10.0, "max": 10.0, "step": 0.0001, "tooltip": "LORA strength, set to 0.0 to unmerge the LORA"}),
-                "lora_1": (lora_files, {"default": "none"}),
+                "lora_1": (lora_files, {"default": "none", "tooltip": "Second LoRA file to load from ComfyUI/models/loras ('none' skips this slot)"}),
                 "strength_1": ("FLOAT", {"default": 1.0, "min": -10.0, "max": 10.0, "step": 0.0001, "tooltip": "LORA strength, set to 0.0 to unmerge the LORA"}),
-                "lora_2": (lora_files, {"default": "none"}),
+                "lora_2": (lora_files, {"default": "none", "tooltip": "Third LoRA file to load from ComfyUI/models/loras ('none' skips this slot)"}),
                 "strength_2": ("FLOAT", {"default": 1.0, "min": -10.0, "max": 10.0, "step": 0.0001, "tooltip": "LORA strength, set to 0.0 to unmerge the LORA"}),
-                "lora_3": (lora_files, {"default": "none"}),
+                "lora_3": (lora_files, {"default": "none", "tooltip": "Fourth LoRA file to load from ComfyUI/models/loras ('none' skips this slot)"}),
                 "strength_3": ("FLOAT", {"default": 1.0, "min": -10.0, "max": 10.0, "step": 0.0001, "tooltip": "LORA strength, set to 0.0 to unmerge the LORA"}),
-                "lora_4": (lora_files, {"default": "none"}),
+                "lora_4": (lora_files, {"default": "none", "tooltip": "Fifth LoRA file to load from ComfyUI/models/loras ('none' skips this slot)"}),
                 "strength_4": ("FLOAT", {"default": 1.0, "min": -10.0, "max": 10.0, "step": 0.0001, "tooltip": "LORA strength, set to 0.0 to unmerge the LORA"}),
             },
             "optional": {
                 "prev_lora":("WANVIDLORA", {"default": None, "tooltip": "For loading multiple LoRAs"}),
-                "blocks":("SELECTEDBLOCKS", ),
+                "blocks":("SELECTEDBLOCKS", {"tooltip": "Optional block selection and layer filter restricting which transformer blocks this LoRA modifies"}),
                 "low_mem_load": ("BOOLEAN", {"default": False, "tooltip": "Load the LORA model with less VRAM usage, slower loading. No effect if merge_loras is False"}),
                 "merge_loras": ("BOOLEAN", {"default": True, "tooltip": "Merge LoRAs into the model, otherwise they are loaded on the fly. Always disabled for GGUF and scaled fp8 models. This affects ALL LoRAs, not just the current one"}),
 
@@ -614,12 +614,12 @@ class WanVideoLoraBlockEdit:
     @classmethod
     def INPUT_TYPES(s):
         arg_dict = {}
-        argument = ("BOOLEAN", {"default": True})
+        argument = ("BOOLEAN", {"default": True, "tooltip": "Enable or disable LoRA weight application for this transformer block"})
 
         for i in range(40):
             arg_dict["blocks.{}.".format(i)] = argument
 
-        return {"required": arg_dict, "optional": {"layer_filter": ("STRING", {"default": "", "multiline": True})}}
+        return {"required": arg_dict, "optional": {"layer_filter": ("STRING", {"default": "", "multiline": True, "tooltip": "Comma-separated substrings to further filter which layer names receive LoRA weights"})}}
 
     RETURN_TYPES = ("SELECTEDBLOCKS", )
     RETURN_NAMES = ("blocks", )
@@ -732,10 +732,10 @@ class WanVideoSetLoRAs:
         return {
             "required":
             {
-                "model": ("WANVIDEOMODEL", ),
+                "model": ("WANVIDEOMODEL", {"tooltip": "Wan video model to attach unmerged LoRA layers to"}),
             },
             "optional": {
-                "lora": ("WANVIDLORA", ),
+                "lora": ("WANVIDLORA", {"tooltip": "LoRA weights list to apply dynamically during linear layer forward passes"}),
             }
         }
 
@@ -1018,14 +1018,14 @@ class WanVideoSetAttentionModeOverride:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "model": ("WANVIDEOMODEL", ),
-                "attention_mode": (attention_modes, {"default": "sdpa"}),
+                "model": ("WANVIDEOMODEL", {"tooltip": "Wan video model to configure attention mode overrides on"}),
+                "attention_mode": (attention_modes, {"default": "sdpa", "tooltip": "Attention kernel backend to use for the overridden step or block range"}),
                 "start_step": ("INT", {"default": 0, "min": 0, "max": 10000, "step": 1, "tooltip": "Step to start applying the attention mode override"}),
                 "end_step": ("INT", {"default": 10000, "min": 1, "max": 10000, "step": 1, "tooltip": "Step to end applying the attention mode override"}),
                 "verbose": ("BOOLEAN", {"default": False, "tooltip": "Print verbose info about attention mode override during generation"}),
             },
             "optional": {
-                "blocks":("INT", {"forceInput": True} ),
+                "blocks":("INT", {"forceInput": True, "tooltip": "Optional block index or list of block indices to restrict the attention override to"} ),
             }
         }
 
@@ -1055,7 +1055,7 @@ class WanVideoUltraVicoSettings:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "model": ("WANVIDEOMODEL", ),
+                "model": ("WANVIDEOMODEL", {"tooltip": "Wan video model to attach UltraVico attention decay settings to"}),
                 "alpha": ("FLOAT", {"default": 0.9, "min": 0.0, "max": 1.0, "step": 0.001, "tooltip": "Alpha value for the decay, higher values mean slower decay"}),
             },
         }
@@ -1081,16 +1081,16 @@ class WanVideoModelLoader:
             "required": {
                 "model": (folder_paths.get_filename_list("unet_gguf") + folder_paths.get_filename_list("diffusion_models"), {"tooltip": "These models are loaded from the 'ComfyUI/models/diffusion_models' -folder",}),
 
-            "base_precision": (["fp32", "bf16", "fp16", "fp16_fast"], {"default": "bf16"}),
+            "base_precision": (["fp32", "bf16", "fp16", "fp16_fast"], {"default": "bf16", "tooltip": "Base floating-point precision for model weights and compute; bf16 is standard, fp16_fast uses faster fp16 accumulation"}),
             "quantization": (["disabled", "fp8_e4m3fn", "fp8_e4m3fn_fast", "fp8_e4m3fn_scaled", "fp8_e4m3fn_scaled_fast", "fp8_e5m2", "fp8_e5m2_fast", "fp8_e5m2_scaled", "fp8_e5m2_scaled_fast"], {"default": "disabled",
                             "tooltip": "Optional quantization method, 'disabled' acts as autoselect based by weights. Scaled modes only work with matching weights, _fast modes (fp8 matmul) require CUDA compute capability >= 8.9 (NVIDIA 4000 series and up), e4m3fn generally can not be torch.compiled on compute capability < 8.9 (3000 series and under)"}),
             "load_device": (["main_device", "offload_device"], {"default": "offload_device", "tooltip": "Initial device to load the model to, NOT recommended with the larger models unless you have 48GB+ VRAM"}),
             },
             "optional": {
-                "attention_mode": (attention_modes, {"default": "sdpa"}),
-                "compile_args": ("WANCOMPILEARGS", ),
-                "block_swap_args": ("BLOCKSWAPARGS", ),
-                "lora": ("WANVIDLORA", {"default": None}),
+                "attention_mode": (attention_modes, {"default": "sdpa", "tooltip": "Attention backend implementation (e.g. sdpa, flash_attn, sageattn); impacts speed and memory usage"}),
+                "compile_args": ("WANCOMPILEARGS", {"tooltip": "torch.compile settings for compiling transformer blocks"}),
+                "block_swap_args": ("BLOCKSWAPARGS", {"tooltip": "Block swapping configuration for offloading transformer blocks between GPU and CPU"}),
+                "lora": ("WANVIDLORA", {"default": None, "tooltip": "Optional LoRA weights to merge or attach during loading"}),
                 "vram_management_args": ("VRAM_MANAGEMENTARGS", {"default": None, "tooltip": "Alternative offloading method from DiffSynth-Studio, more aggressive in reducing memory use than block swapping, but can be slower"}),
                 "extra_model": ("VACEPATH", {"default": None, "tooltip": "Extra model to add to the main model, ie. VACE or MTV Crafter"}),
                 "fantasytalking_model": ("FANTASYTALKINGMODEL", {"default": None, "tooltip": "FantasyTalking model https://github.com/Fantasy-AMAP"}),
@@ -1867,9 +1867,9 @@ class WanVideoVAELoader:
             },
             "optional": {
                 "precision": (["fp16", "fp32", "bf16"],
-                    {"default": "bf16"}
+                    {"default": "bf16", "tooltip": "Floating-point precision used when loading and running the VAE"}
                 ),
-                "compile_args": ("WANCOMPILEARGS", ),
+                "compile_args": ("WANCOMPILEARGS", {"tooltip": "Optional torch.compile settings applied to the VAE decoder"}),
                 "use_cpu_cache": ("BOOLEAN", {"default": False, "tooltip": "Reduces VRAM usage, but slows the VAE down a lot"}),
                 "verbose": ("BOOLEAN", {"default": False, "tooltip": "Enables memory usage logging when using the model"}),
             }
@@ -1919,7 +1919,7 @@ class WanVideoTinyVAELoader:
                 "model_name": (folder_paths.get_filename_list("vae_approx"), {"tooltip": "These models are loaded from 'ComfyUI/models/vae_approx'"}),
             },
             "optional": {
-                "precision": (["fp16", "fp32", "bf16"], {"default": "fp16"}),
+                "precision": (["fp16", "fp32", "bf16"], {"default": "fp16", "tooltip": "Floating-point precision used when loading and running the TinyVAE model"}),
                 "parallel": ("BOOLEAN", {"default": False, "tooltip": "uses more memory but is faster"}),
             }
         }
@@ -1950,11 +1950,11 @@ class LoadWanVideoT5TextEncoder:
             "required": {
                 "model_name": (folder_paths.get_filename_list("text_encoders"), {"tooltip": "These models are loaded from 'ComfyUI/models/text_encoders'"}),
                 "precision": (["fp32", "bf16"],
-                    {"default": "bf16"}
+                    {"default": "bf16", "tooltip": "Floating-point precision for the UMT5 text encoder weights"}
                 ),
             },
             "optional": {
-                "load_device": (["main_device", "offload_device"], {"default": "offload_device"}),
+                "load_device": (["main_device", "offload_device"], {"default": "offload_device", "tooltip": "Device to load the text encoder onto; offload_device keeps VRAM free when not encoding"}),
                 "quantization": (['disabled', 'fp8_e4m3fn'], {"default": 'disabled', "tooltip": "optional quantization method"}),
             }
         }
@@ -2063,11 +2063,11 @@ class LoadWanVideoClipTextEncoder:
             "required": {
                 "model_name": (folder_paths.get_filename_list("clip_vision") + folder_paths.get_filename_list("text_encoders"), {"tooltip": "These models are loaded from 'ComfyUI/models/clip_vision'"}),
                  "precision": (["fp16", "fp32", "bf16"],
-                    {"default": "fp16"}
+                    {"default": "fp16", "tooltip": "Floating-point precision for the CLIP Vision encoder weights"}
                 ),
             },
             "optional": {
-                "load_device": (["main_device", "offload_device"], {"default": "offload_device"}),
+                "load_device": (["main_device", "offload_device"], {"default": "offload_device", "tooltip": "Device to load the CLIP Vision encoder onto; offload_device saves VRAM"}),
             }
         }
 

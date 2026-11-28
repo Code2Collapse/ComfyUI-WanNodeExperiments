@@ -86,8 +86,8 @@ class MochaEmbeds:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "vae": ("WANVAE",),
-                "force_offload": ("BOOLEAN", {"default": True}),
+                "vae": ("WANVAE", {"tooltip": "Wan VAE model used to encode the input video and reference frames for MoCha"}),
+                "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Moves the VAE model to the offload device after encoding to free VRAM"}),
                 "input_video": ("IMAGE", {"tooltip": "Input video to encode"}),
                 "mask": ("MASK", {"tooltip": "mask"}),
                 "ref1": ("IMAGE", {"tooltip": "Image to encode"}),

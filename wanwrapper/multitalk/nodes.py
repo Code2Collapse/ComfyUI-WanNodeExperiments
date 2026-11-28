@@ -19,7 +19,7 @@ class Wav2VecModelLoader:
         return {
             "required": {
                 "model": (folder_paths.get_filename_list("wav2vec2"), {"tooltip": "These models are loaded from the 'ComfyUI/models/wav2vec2' -folder",}),
-                "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16"}),
+                "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16", "tooltip": "Floating-point precision used for loading and running the Wav2Vec2 audio encoder"}),
                 "load_device": (["main_device", "offload_device"], {"default": "main_device", "tooltip": "Initial device to load the model to, NOT recommended with the larger models unless you have 48GB+ VRAM"}),
             },
            
@@ -150,19 +150,19 @@ class MultiTalkWav2VecEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "wav2vec_model": ("WAV2VECMODEL",),
-            "audio_1": ("AUDIO",),
+            "wav2vec_model": ("WAV2VECMODEL", {"tooltip": "Loaded Tencent Wav2Vec2 audio encoder model used to extract speech features"}),
+            "audio_1": ("AUDIO", {"tooltip": "Primary speaker audio track used to drive lip and facial motion"}),
             "normalize_loudness": ("BOOLEAN", {"default": True, "tooltip": "Normalize the audio loudness to -23 LUFS"}),
             "num_frames": ("INT", {"default": 81, "min": 1, "max": 10000, "step": 1, "tooltip": "The total frame count to generate."}),
-            "fps": ("FLOAT", {"default": 25.0, "min": 1.0, "max": 60.0, "step": 0.1}),
+            "fps": ("FLOAT", {"default": 25.0, "min": 1.0, "max": 60.0, "step": 0.1, "tooltip": "Video frame rate used to align audio window duration with num_frames"}),
             "audio_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Strength of the audio conditioning"}),
             "audio_cfg_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "When not 1.0, an extra model pass without audio conditioning is done: slower inference but more motion is allowed"}),
             "multi_audio_type": (["para", "add"], {"default": "para", "tooltip": "'para' overlay speakers in parallel, 'add' concatenate sequentially"}),
         },
             "optional" : {
-                "audio_2": ("AUDIO",),
-                "audio_3": ("AUDIO",),
-                "audio_4": ("AUDIO",),
+                "audio_2": ("AUDIO", {"tooltip": "Optional second speaker audio track combined according to multi_audio_type"}),
+                "audio_3": ("AUDIO", {"tooltip": "Optional third speaker audio track combined according to multi_audio_type"}),
+                "audio_4": ("AUDIO", {"tooltip": "Optional fourth speaker audio track combined according to multi_audio_type"}),
                 "ref_target_masks": ("MASK", {"tooltip": "Per-speaker semantic mask(s) in pixel space. Supply one mask per speaker (plus optional background) to guide mouth assignment"}),
                 "add_noise_floor": ("BOOLEAN", {"default": False, "tooltip": "Add a low-level noise floor to the audio to reduce silent gaps"}),
                 "smooth_transients": ("BOOLEAN", {"default": False, "tooltip": "Apply a low-pass filter to the audio to smooth out transients"}),
@@ -381,7 +381,7 @@ class WanVideoImageToVideoMultiTalk:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "vae": ("WANVAE",),
+            "vae": ("WANVAE", {"tooltip": "Wan VAE model used to encode reference and overlapping window frames during generation"}),
             "width": ("INT", {"default": 832, "min": 64, "max": 2048, "step": 8, "tooltip": "Width of the generation"}),
             "height": ("INT", {"default": 480, "min": 64, "max": 29048, "step": 8, "tooltip": "Height of the generation"}),
             "frame_window_size": ("INT", {"default": 81, "min": 1, "max": 10000, "step": 4, "tooltip": "The number of frames to process at once, should be a value the model is generally good at."}),
@@ -466,7 +466,7 @@ class WanVideoImageToVideoSkyreelsv3_audio:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "vae": ("WANVAE",),
+            "vae": ("WANVAE", {"tooltip": "Wan VAE model used to encode reference and overlapping window frames during generation"}),
             "width": ("INT", {"default": 832, "min": 64, "max": 2048, "step": 8, "tooltip": "Width of the generation"}),
             "height": ("INT", {"default": 480, "min": 64, "max": 29048, "step": 8, "tooltip": "Height of the generation"}),
             "frame_window_size": ("INT", {"default": 81, "min": 1, "max": 10000, "step": 4, "tooltip": "The number of frames to process at once, should be a value the model is generally good at."}),

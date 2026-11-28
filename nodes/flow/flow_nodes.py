@@ -52,12 +52,13 @@ class WNE_RAFTOpticalFlow:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "images": ("IMAGE",),
+                "images": ("IMAGE", {"tooltip": "Video frame batch [T,H,W,3] used to compute forward and backward optical flow."}),
                 "model_size": (["large", "small"], {"default": "large",
                     "tooltip": "RAFT backbone. large = most accurate; small = faster/less VRAM."}),
                 "iterations": ("INT", {"default": 12, "min": 1, "max": 32,
                     "tooltip": "RAFT refinement iterations (more = sharper flow, slower)."}),
-                "device": (["auto", "gpu", "cpu"], {"default": "auto"}),
+                "device": (["auto", "gpu", "cpu"], {"default": "auto",
+                    "tooltip": "Compute device for RAFT flow estimation: auto uses the input tensor device, gpu forces CUDA/torch device, cpu runs on host RAM."}),
             },
         }
 
@@ -116,13 +117,15 @@ class WNE_FlowTemporalConsistency:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "images": ("IMAGE",),
+                "images": ("IMAGE", {"tooltip": "Video frame batch [T,H,W,3] to stabilize temporally using optical flow."}),
                 "strength": ("FLOAT", {"default": 0.6, "min": 0.0, "max": 1.0, "step": 0.01,
                     "tooltip": "How strongly each frame snaps to the flow-aligned previous frame (1 = max stability, may ghost)."}),
                 "occlusion_gate": ("BOOLEAN", {"default": True,
                     "tooltip": "Only propagate where the forward-backward flow check is reliable (recommended)."}),
-                "model_size": (["large", "small"], {"default": "large"}),
-                "iterations": ("INT", {"default": 12, "min": 1, "max": 32}),
+                "model_size": (["large", "small"], {"default": "large",
+                    "tooltip": "RAFT model size used when precomputed flow is not connected: large is more accurate; small is faster and uses less VRAM."}),
+                "iterations": ("INT", {"default": 12, "min": 1, "max": 32,
+                    "tooltip": "RAFT refinement iterations when computing flow internally. Raising improves flow accuracy at extra compute; lowering is faster."}),
             },
             "optional": {
                 "flow": ("WAN_FLOW", {"tooltip": "Precomputed flow from WNE_RAFTOpticalFlow (skips recompute)."}),

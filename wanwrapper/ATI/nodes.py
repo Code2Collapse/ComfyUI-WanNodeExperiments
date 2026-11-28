@@ -139,12 +139,12 @@ class WanVideoATITracks:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "model": ("WANVIDEOMODEL", ),
-            "tracks": ("STRING",),
+            "model": ("WANVIDEOMODEL", {"tooltip": "Wan video model to attach Any-Track-It (ATI) trajectory motion control to"}),
+            "tracks": ("STRING", {"tooltip": "JSON string or list of point track {x, y} coordinates describing motion trajectories"}),
             "width": ("INT", {"default": 832, "min": 64, "max": 2048, "step": 8, "tooltip": "Width of the image to encode"}),
             "height": ("INT", {"default": 480, "min": 64, "max": 29048, "step": 8, "tooltip": "Height of the image to encode"}),
-            "temperature": ("FLOAT", {"default": 220.0, "min": 0.0, "max": 1000.0, "step": 0.1}),
-            "topk": ("INT", {"default": 2, "min": 1, "max": 10, "step": 1}),
+            "temperature": ("FLOAT", {"default": 220.0, "min": 0.0, "max": 1000.0, "step": 0.1, "tooltip": "Spatial Gaussian falloff sharpness for track weighting; higher values localize influence tightly around tracks, lower values spread motion broader"}),
+            "topk": ("INT", {"default": 2, "min": 1, "max": 10, "step": 1, "tooltip": "Number of highest-weight point tracks blended per pixel; higher values mix more nearby tracks"}),
             "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percent of the steps to apply ATI"}),
             "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percent of the steps to apply ATI"}),
         },
@@ -179,8 +179,8 @@ class WanVideoATITracksVisualize:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "images": ("IMAGE",),
-            "tracks": ("STRING",),
+            "images": ("IMAGE", {"tooltip": "Video frame sequence onto which the point track trajectories will be drawn"}),
+            "tracks": ("STRING", {"tooltip": "JSON string or list of point track {x, y} coordinates to visualize"}),
             "min_radius": ("INT", {"default": 1, "min": 0, "max": 100, "step": 1, "tooltip": "radius for the very first point (oldest)"}),
             "max_radius": ("INT", {"default": 6, "min": 0, "max": 100, "step": 1, "tooltip": "radius for the current point (newest)"}),
             "max_retain": ("INT", {"default": 50, "min": 0, "max": 100, "step": 1, "tooltip": "Maximum number of points to retain"}),
@@ -281,12 +281,12 @@ class WanVideoATI_comfy:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "model": ("MODEL", ),
+            "model": ("MODEL", {"tooltip": "Native ComfyUI Wan model to patch with ATI trajectory motion conditioning"}),
             "width": ("INT", {"default": 832, "min": 64, "max": 2048, "step": 8, "tooltip": "Width of the image to encode"}),
             "height": ("INT", {"default": 480, "min": 64, "max": 29048, "step": 8, "tooltip": "Height of the image to encode"}),
-            "tracks": ("STRING",),
-            "temperature": ("FLOAT", {"default": 220.0, "min": 0.0, "max": 1000.0, "step": 0.1}),
-            "topk": ("INT", {"default": 2, "min": 1, "max": 10, "step": 1}),
+            "tracks": ("STRING", {"tooltip": "JSON string or list of point track {x, y} coordinates describing motion trajectories"}),
+            "temperature": ("FLOAT", {"default": 220.0, "min": 0.0, "max": 1000.0, "step": 0.1, "tooltip": "Spatial Gaussian falloff sharpness for track weighting; higher values localize influence tightly around tracks, lower values spread motion broader"}),
+            "topk": ("INT", {"default": 2, "min": 1, "max": 10, "step": 1, "tooltip": "Number of highest-weight point tracks blended per pixel; higher values mix more nearby tracks"}),
             },
         }
 

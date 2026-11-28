@@ -19,7 +19,7 @@ class LoadLynxResampler:
         return {
             "required": {
                 "model_name": (folder_paths.get_filename_list("diffusion_models"), {"tooltip": "These models are loaded from 'ComfyUI/models/diffusion_models'"}),
-                "precision": (["fp32", "bf16", "fp16"], {"default": "fp16"}),
+                "precision": (["fp32", "bf16", "fp16"], {"default": "fp16", "tooltip": "Floating-point precision used for the Lynx identity resampler weights"}),
             },
         }
 
@@ -141,7 +141,7 @@ class DrawArcFaceLandmarks:
                 "image": ("IMAGE", {"tooltip": "Input images for the model"}),
             },
             "optional": {
-                "image": ("IMAGE",)
+                "image": ("IMAGE", {"tooltip": "Optional image input overriding the drawn canvas"})
             }
         }
 
@@ -167,7 +167,7 @@ class WanVideoAddLynxEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach Lynx face identity and reference latents to"}),
                     "ip_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Strength of the ip adapter face feature"}),
                     "ref_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Strength of the reference feature"}),
                     "lynx_cfg_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "If above 1.0 and main cfg_scale is above 1.0, run extra pass, default value 2.0"}),
@@ -177,8 +177,8 @@ class WanVideoAddLynxEmbeds:
                 "optional": {
                     "vae": ("WANVAE", {"tooltip": "VAE model, only needed if ref_image is provided"}),
                     "lynx_ip_embeds": ("LYNXIP", {"tooltip": "lynx face embeddings"}),
-                    "ref_image": ("IMAGE",),
-                    "ref_text_embed": ("WANVIDEOTEXTEMBEDS",),
+                    "ref_image": ("IMAGE", {"tooltip": "Optional cropped/aligned reference face image encoded by the VAE for high-fidelity identity preservation"}),
+                    "ref_text_embed": ("WANVIDEOTEXTEMBEDS", {"tooltip": "Text prompt embeddings paired with ref_image (required whenever ref_image is supplied)"}),
                     "ref_blocks_to_use": ("STRING", {"default": "", "forceInput": True, "tooltip": "Comma-separated list of block indices and ranges to use for reference feature, e.g. '0-20, 25, 28, 35-39'. If empty, use all blocks."}),
                 }
         }

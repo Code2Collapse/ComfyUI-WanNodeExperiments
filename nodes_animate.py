@@ -66,10 +66,10 @@ class WanVideoSetBlockSwap:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "model": ("WANVIDEOMODEL", ),
+                "model": ("WANVIDEOMODEL", {"tooltip": "Wan video model to attach block-swapping arguments to."}),
                },
             "optional": {
-                "block_swap_args": ("BLOCKSWAPARGS", ),
+                "block_swap_args": ("BLOCKSWAPARGS", {"tooltip": "Block-swapping configuration from WanVideoBlockSwap; omitted leaves the model unchanged."}),
                }
         }
 
@@ -93,7 +93,7 @@ class WanVideoSetRadialAttention:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "model": ("WANVIDEOMODEL", ),
+                "model": ("WANVIDEOMODEL", {"tooltip": "Wan video model loaded with radial attention mode enabled."}),
                 "dense_attention_mode": ([
                     "sdpa",
                     "flash_attn_2",
@@ -137,7 +137,7 @@ class WanVideoBlockList:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "blocks": ("STRING",  {"default": "1", "multiline":True}),
+                "blocks": ("STRING",  {"default": "1", "multiline":True, "tooltip": "Comma- or newline-separated block indices and ranges (e.g. '0,2,3-5') converted to an integer list."}),
                }
         }
 
@@ -213,10 +213,10 @@ class WanVideoTextEncodeCached:
         return {"required": {
             "model_name": (folder_paths.get_filename_list("text_encoders"), {"tooltip": "These models are loaded from 'ComfyUI/models/text_encoders'"}),
             "precision": (["fp32", "bf16"],
-                    {"default": "bf16"}
+                    {"default": "bf16", "tooltip": "Floating-point precision for loading the T5 text encoder (fp32 is higher precision; bf16 halves memory usage)."}
                 ),
-            "positive_prompt": ("STRING", {"default": "", "multiline": True} ),
-            "negative_prompt": ("STRING", {"default": "", "multiline": True} ),
+            "positive_prompt": ("STRING", {"default": "", "multiline": True, "tooltip": "Positive prompt text to encode (supports '|' for prompt travel and '[#]' for EchoShot)."} ),
+            "negative_prompt": ("STRING", {"default": "", "multiline": True, "tooltip": "Negative prompt text used for classifier-free guidance and NAG."} ),
             "quantization": (['disabled', 'fp8_e4m3fn'], {"default": 'disabled', "tooltip": "optional quantization method"}),
             "use_disk_cache": ("BOOLEAN", {"default": True, "tooltip": "Cache the text embeddings to disk for faster re-use, under the custom_nodes/ComfyUI-WanVideoWrapper/text_embed_cache directory"}),
             "device": (["gpu", "cpu"], {"default": "gpu", "tooltip": "Device to run the text encoding on."}),
@@ -307,12 +307,12 @@ class WanVideoTextEncode:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "positive_prompt": ("STRING", {"default": "", "multiline": True} ),
-            "negative_prompt": ("STRING", {"default": "", "multiline": True} ),
+            "positive_prompt": ("STRING", {"default": "", "multiline": True, "tooltip": "Positive prompt text to encode (supports '|' for prompt travel, '[#]' for EchoShot, and '(text:weight)')."} ),
+            "negative_prompt": ("STRING", {"default": "", "multiline": True, "tooltip": "Negative prompt text used for classifier-free guidance."} ),
             },
             "optional": {
-                "t5": ("WANTEXTENCODER",),
-                "force_offload": ("BOOLEAN", {"default": True}),
+                "t5": ("WANTEXTENCODER", {"tooltip": "Loaded Wan T5 text encoder; optional only when cached embeddings already exist on disk."}),
+                "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Move the T5 encoder back to the offload device after encoding to free VRAM."}),
                 "model_to_offload": ("WANVIDEOMODEL", {"tooltip": "Model to move to offload_device before encoding"}),
                 "use_disk_cache": ("BOOLEAN", {"default": False, "tooltip": "Cache the text embeddings to disk for faster re-use, under the custom_nodes/ComfyUI-WanVideoWrapper/text_embed_cache directory"}),
                 "device": (["gpu", "cpu"], {"default": "gpu", "tooltip": "Device to run the text encoding on."}),
@@ -478,11 +478,11 @@ class WanVideoTextEncodeSingle:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "prompt": ("STRING", {"default": "", "multiline": True} ),
+            "prompt": ("STRING", {"default": "", "multiline": True, "tooltip": "Single prompt text to encode into text embeddings."} ),
             },
             "optional": {
-                "t5": ("WANTEXTENCODER",),
-                "force_offload": ("BOOLEAN", {"default": True}),
+                "t5": ("WANTEXTENCODER", {"tooltip": "Loaded Wan T5 text encoder; optional only when cached embeddings already exist on disk."}),
+                "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Move the T5 encoder back to the offload device after encoding to free VRAM."}),
                 "model_to_offload": ("WANVIDEOMODEL", {"tooltip": "Model to move to offload_device before encoding"}),
                 "use_disk_cache": ("BOOLEAN", {"default": False, "tooltip": "Cache the text embeddings to disk for faster re-use, under the custom_nodes/ComfyUI-WanVideoWrapper/text_embed_cache directory"}),
                 "device": (["gpu", "cpu"], {"default": "gpu", "tooltip": "Device to run the text encoding on."}),
@@ -574,11 +574,11 @@ class WanVideoApplyNAG:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "original_text_embeds": ("WANVIDEOTEXTEMBEDS",),
-            "nag_text_embeds": ("WANVIDEOTEXTEMBEDS",),
-            "nag_scale": ("FLOAT", {"default": 11.0, "min": 0.0, "max": 100.0, "step": 0.1}),
-            "nag_tau": ("FLOAT", {"default": 2.5, "min": 0.0, "max": 10.0, "step": 0.1}),
-            "nag_alpha": ("FLOAT", {"default": 0.25, "min": 0.0, "max": 1.0, "step": 0.01}),
+            "original_text_embeds": ("WANVIDEOTEXTEMBEDS", {"tooltip": "Base text embeddings to augment with Normalized Attention Guidance."}),
+            "nag_text_embeds": ("WANVIDEOTEXTEMBEDS", {"tooltip": "Negative text embeddings used as the NAG anti-guidance reference."}),
+            "nag_scale": ("FLOAT", {"default": 11.0, "min": 0.0, "max": 100.0, "step": 0.1, "tooltip": "Strength of Normalized Attention Guidance. Raising pushes away from nag_text_embeds more strongly; lowering weakens NAG."}),
+            "nag_tau": ("FLOAT", {"default": 2.5, "min": 0.0, "max": 10.0, "step": 0.1, "tooltip": "Norm-ratio clamping threshold for NAG. Raising allows larger guidance shifts; lowering clips them tighter."}),
+            "nag_alpha": ("FLOAT", {"default": 0.25, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Interpolation weight blending NAG output back toward the positive attention output. Raising softens NAG; lowering keeps more normalized guidance."}),
             },
             "optional": {
                 "inplace": ("BOOLEAN", {"default": True, "tooltip": "If true, modifies tensors in place to save memory. Leads to different numerical results which may change the output slightly."}),
@@ -608,10 +608,10 @@ class WanVideoTextEmbedBridge:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "positive": ("CONDITIONING",),
+            "positive": ("CONDITIONING", {"tooltip": "Native ComfyUI positive conditioning converted to WanVideo text_embeds."}),
             },
             "optional": {
-                "negative": ("CONDITIONING",),
+                "negative": ("CONDITIONING", {"tooltip": "Optional native ComfyUI negative conditioning converted to negative_prompt_embeds."}),
             }
         }
 
@@ -633,16 +633,16 @@ class WanVideoClipVisionEncode:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "clip_vision": ("CLIP_VISION",),
+            "clip_vision": ("CLIP_VISION", {"tooltip": "Loaded CLIP Vision model used to encode reference images."}),
             "image_1": ("IMAGE", {"tooltip": "Image to encode"}),
             "strength_1": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Additional clip embed multiplier"}), 
             "strength_2": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Additional clip embed multiplier"}),
             "crop": (["center", "disabled"], {"default": "center", "tooltip": "Crop image to 224x224 before encoding"}),
             "combine_embeds": (["average", "sum", "concat", "batch"], {"default": "average", "tooltip": "Method to combine multiple clip embeds"}),
-            "force_offload": ("BOOLEAN", {"default": True}),
+            "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Offload the CLIP Vision model after encoding to free VRAM."}),
             },
             "optional": {
-                "image_2": ("IMAGE", ),
+                "image_2": ("IMAGE", {"tooltip": "Optional second reference image concatenated and combined with image_1."} ),
                 "negative_image": ("IMAGE", {"tooltip": "image to use for uncond"}),
                 "tiles": ("INT", {"default": 0, "min": 0, "max": 16, "step": 2, "tooltip": "Use matteo's tiled image encoding for improved accuracy"}),
                 "ratio": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Ratio of the tile average"}),
@@ -728,12 +728,12 @@ class WanVideoClipVisionEncodeV2:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "clip_vision": ("CLIP_VISION",),
+            "clip_vision": ("CLIP_VISION", {"tooltip": "Loaded CLIP Vision model used to encode the image sequence."}),
             "images": ("IMAGE", {"tooltip": "Image sequence to encode. All frames in the IMAGE batch are accepted."}),
             "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Additional multiplier applied to every image embed"}),
             "crop": (["center", "disabled"], {"default": "center", "tooltip": "Crop image to 224x224 before encoding"}),
             "combine_embeds": (["average", "sum", "concat", "batch"], {"default": "average", "tooltip": "Method to combine multiple clip embeds"}),
-            "force_offload": ("BOOLEAN", {"default": True}),
+            "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Offload the CLIP Vision model after encoding to free VRAM."}),
             },
             "optional": {
                 "negative_image": ("IMAGE", {"tooltip": "Image batch to use for uncond"}),
@@ -854,7 +854,7 @@ class WanVideoAddStandInLatent:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dict to attach the Stand-In reference latent to."}),
                     "ip_image_latent": ("LATENT", {"tooltip": "Reference image to encode"}),
                     "freq_offset": ("INT", {"default": 1, "min": 0, "max": 100, "step": 1, "tooltip": "EXPERIMENTAL: RoPE frequency offset between the reference and rest of the sequence"}),
                     #"start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percent to apply the ref "}),
@@ -885,7 +885,7 @@ class WanVideoAddBindweaveEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dict to prepend Bindweave reference latents to."}),
                     "reference_latents": ("LATENT", {"tooltip": "Reference image to encode"}),
                 }, 
                 "optional": {
@@ -946,11 +946,11 @@ class TextImageEncodeQwenVL():
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "clip": ("CLIP",),
-                    "prompt": ("STRING", {"default": "", "multiline": True}),
+                    "clip": ("CLIP", {"tooltip": "Loaded Qwen-VL CLIP text/vision encoder."}),
+                    "prompt": ("STRING", {"default": "", "multiline": True, "tooltip": "Instruction prompt text tokenized with the optional image using the Qwen-VL chat template."}),
                 }, 
                 "optional": {
-                    "image": ("IMAGE", ),
+                    "image": ("IMAGE", {"tooltip": "Optional reference image passed to Qwen-VL vision tokenization."} ),
                 }
         }
 
@@ -977,8 +977,8 @@ class WanVideoAddMTVMotion:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
-                    "mtv_crafter_motion": ("MTVCRAFTERMOTION",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dict to attach MTV Crafter motion tokens to."}),
+                    "mtv_crafter_motion": ("MTVCRAFTERMOTION", {"tooltip": "Motion tokens and normalization stats produced by the MTV Crafter motion node."}),
                     "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Strength of the MTV motion"}),
                     "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percent to apply the ref "}),
                     "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percent to apply the ref "}),
@@ -1010,9 +1010,9 @@ class WanVideoAddStoryMemLatents:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "vae": ("WANVAE",),
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
-                    "memory_images": ("IMAGE",),
+                    "vae": ("WANVAE", {"tooltip": "Wan VAE used to encode the memory images."}),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dict to prepend StoryMem memory latents to."}),
+                    "memory_images": ("IMAGE", {"tooltip": "Reference memory frames encoded and prepended as story memory latents."}),
                     "rope_negative_offset": ("BOOLEAN", {"default": False, "tooltip": "Use positive RoPE frequency offset for the memory latents"}),
                     "rope_negative_offset_frames": ("INT", {"default": 5, "min": 0, "max": 100, "step": 1, "tooltip": "RoPE frequency offset for the memory latents"}),
                 }
@@ -1097,10 +1097,10 @@ class WanVideoImageToVideoEncode:
             "noise_aug_strength": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Strength of noise augmentation, helpful for I2V where some noise can add motion and give sharper results"}),
             "start_latent_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Additional latent multiplier, helpful for I2V where lower values allow for more motion"}),
             "end_latent_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Additional latent multiplier, helpful for I2V where lower values allow for more motion"}),
-            "force_offload": ("BOOLEAN", {"default": True}),
+            "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Offload the VAE after encoding to free VRAM."}),
             },
             "optional": {
-                "vae": ("WANVAE",),
+                "vae": ("WANVAE", {"tooltip": "Wan VAE used to encode start and end images into latents."}),
                 "clip_embeds": ("WANVIDIMAGE_CLIPEMBEDS", {"tooltip": "Clip vision encoded image"}),
                 "start_image": ("IMAGE", {"tooltip": "Image to encode"}),
                 "end_image": ("IMAGE", {"tooltip": "end frame"}),
@@ -1284,11 +1284,11 @@ class WanVideoAnimateEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "vae": ("WANVAE",),
+            "vae": ("WANVAE", {"tooltip": "Wan VAE used to encode reference, pose, background, and prefix frames."}),
             "width": ("INT", {"default": 832, "min": 64, "max": 8096, "step": 8, "tooltip": "Width of the image to encode"}),
             "height": ("INT", {"default": 480, "min": 64, "max": 8096, "step": 8, "tooltip": "Height of the image to encode"}),
             "num_frames": ("INT", {"default": 81, "min": 1, "max": 10000, "step": 4, "tooltip": "Number of frames to encode"}),
-            "force_offload": ("BOOLEAN", {"default": True}),
+            "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Offload the VAE after encoding to free VRAM."}),
             "frame_window_size": ("INT", {"default": 77, "min": 1, "max": 10000, "step": 1, "tooltip": "Number of frames to use for temporal attention window"}),
             "colormatch": (
             [
@@ -1317,7 +1317,7 @@ class WanVideoAnimateEmbeds:
                 "prefix_frames": ("IMAGE", {"default": None, "tooltip": "Up to 5 prefix images. Image 0 is used once; images 1-4 are repeated 4 times each, for a max 17-frame prefix."}),
                 "tiled_vae": ("BOOLEAN", {"default": False, "tooltip": "Use tiled VAE encoding for reduced memory use"}),
                 "transition mode": ("BOOLEAN", {"default": True, "label_on": "Transition mode", "label_off": "Outfit mode", "tooltip": "Transition mode: 37-frame layout (17 prefix + 20 transition). Outfit mode: 45-frame layout (17 prefix + 8 reserve + 20 transition)."}),
-                "Prefix & Transition Video by wuwukasi(bilibili)": ("BOOLEAN", {"default": True, "label_on": "ON", "label_off": "ON"}),
+                "Prefix & Transition Video by wuwukasi(bilibili)": ("BOOLEAN", {"default": True, "label_on": "ON", "label_off": "ON", "tooltip": "Author attribution badge for the prefix and transition video extension by wuwukasi."}),
             }
         }
 
@@ -1721,7 +1721,7 @@ class WanAnimatePlusSCAIL2Embeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "vae": ("WANVAE",),
+            "vae": ("WANVAE", {"tooltip": "Wan VAE used to encode SCAIL-2 reference, pose, and prefix frames."}),
             "width": ("INT", {"default": 832, "min": 64, "max": 8096, "step": 32, "tooltip": "Width of the video to generate. SCAIL-2 inputs are aligned to multiples of 32."}),
             "height": ("INT", {"default": 480, "min": 64, "max": 8096, "step": 32, "tooltip": "Height of the video to generate. SCAIL-2 inputs are aligned to multiples of 32."}),
             "num_frames": ("INT", {"default": 81, "min": 1, "max": 10000, "step": 4, "tooltip": "Number of frames to generate"}),
@@ -2392,7 +2392,7 @@ class WanAnimatePlusEverAnimateEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "vae": ("WANVAE",),
+            "vae": ("WANVAE", {"tooltip": "Wan VAE used to encode EverAnimate anchor frames and control sequences."}),
             "width": ("INT", {"default": 832, "min": 64, "max": 8096, "step": 8, "tooltip": "Width of the video to generate"}),
             "height": ("INT", {"default": 480, "min": 64, "max": 8096, "step": 8, "tooltip": "Height of the video to generate"}),
             "num_frames": ("INT", {"default": 734, "min": 1, "max": 10000, "step": 1, "tooltip": "Total output frames. Segment count is computed from this, frame_window_size, and num_overlap_frame."}),
@@ -2692,8 +2692,8 @@ class WanVideoAddExtraLatent:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
-                    "extra_latents": ("LATENT",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dict to append extra latents to."}),
+                    "extra_latents": ("LATENT", {"tooltip": "Latent frames inserted at latent_index during sampling."}),
                     "latent_index": ("INT", {"default": 0, "min": -1000, "max": 1000, "step": 1, "tooltip": "Index to insert the extra latents at in latent space"}),
                 }
         }
@@ -2727,8 +2727,8 @@ class WanVideoAddLucyEditLatents:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
-                    "extra_latents": ("LATENT",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dict to attach LucyEdit extra channel latents to."}),
+                    "extra_latents": ("LATENT", {"tooltip": "Extra channel latents concatenated with the noisy latent during sampling."}),
                 }
         }
 
@@ -2879,7 +2879,7 @@ class WanVideoAddControlEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "embeds": ("WANVIDIMAGE_EMBEDS",),
+            "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dict to attach Fun control embeds to."}),
             "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percent of the control signal"}),
             "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percent of the control signal"}),
             },
@@ -2911,7 +2911,7 @@ class WanVideoAddPusaNoise:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "embeds": ("WANVIDIMAGE_EMBEDS",),
+            "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dict to attach Pusa noise multipliers to."}),
             "noise_multipliers": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Noise multipliers for Pusa, can be a list of floats"}),
             "noisy_steps": ("INT", {"default": -1, "min": -1, "max": 1000, "tooltip": "Number steps to apply the extra noise"}),
             },
@@ -2961,19 +2961,19 @@ class WanVideoVACEEncode:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "vae": ("WANVAE",),
+            "vae": ("WANVAE", {"tooltip": "Wan VAE used to encode VACE input and reference frames."}),
             "width": ("INT", {"default": 832, "min": 64, "max": 8096, "step": 8, "tooltip": "Width of the image to encode"}),
             "height": ("INT", {"default": 480, "min": 64, "max": 8096, "step": 8, "tooltip": "Height of the image to encode"}),
             "num_frames": ("INT", {"default": 81, "min": 1, "max": 10000, "step": 4, "tooltip": "Number of frames to encode"}),
-            "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001}),
+            "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Conditioning weight of the VACE control signal. Raising enforces VACE control more strongly; 0 disables it."}),
             "vace_start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percent of the steps to apply VACE"}),
             "vace_end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percent of the steps to apply VACE"}),
             },
             "optional": {
-                "input_frames": ("IMAGE",),
-                "ref_images": ("IMAGE",),
-                "input_masks": ("MASK",),
-                "prev_vace_embeds": ("WANVIDIMAGE_EMBEDS",),
+                "input_frames": ("IMAGE", {"tooltip": "Optional control/inpaint video frames encoded into VACE reactive and inactive latents."}),
+                "ref_images": ("IMAGE", {"tooltip": "Optional reference images prepended to the VACE context."}),
+                "input_masks": ("MASK", {"tooltip": "Optional masks separating active generation regions (1) from preserved input frames (0)."}),
+                "prev_vace_embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Optional previous VACE embeds to chain multiple VACE control stages."}),
                 "tiled_vae": ("BOOLEAN", {"default": False, "tooltip": "Use tiled VAE encoding for reduced memory use"}),
             },
         }
@@ -3138,7 +3138,7 @@ class WanVideoContextOptions:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "context_schedule": (["uniform_standard", "uniform_looped", "static_standard"],),
+            "context_schedule": (["uniform_standard", "uniform_looped", "static_standard"], {"tooltip": "Context window scheduling pattern across frames (uniform_looped wraps seamlessly for looping)."}),
             "context_frames": ("INT", {"default": 81, "min": 2, "max": 1000, "step": 1, "tooltip": "Number of pixel frames in the context, NOTE: the latent space has 4 frames in 1"} ),
             "context_stride": ("INT", {"default": 4, "min": 4, "max": 100, "step": 1, "tooltip": "Context stride as pixel frames, NOTE: the latent space has 4 frames in 1"} ),
             "context_overlap": ("INT", {"default": 16, "min": 4, "max": 100, "step": 1, "tooltip": "Context overlap as pixel frames, NOTE: the latent space has 4 frames in 1"} ),
@@ -3196,12 +3196,12 @@ class WanVideoExperimentalArgs:
         return {"required": {
                 "video_attention_split_steps": ("STRING", {"default": "", "tooltip": "Steps to split self attention when using multiple prompts"}),
                 "cfg_zero_star": ("BOOLEAN", {"default": False, "tooltip": "https://github.com/WeichenFan/CFG-Zero-star"}),
-                "use_zero_init": ("BOOLEAN", {"default": False}),
+                "use_zero_init": ("BOOLEAN", {"default": False, "tooltip": "Return zero prediction for the initial zero_star_steps when CFG-Zero-star is enabled."}),
                 "zero_star_steps": ("INT", {"default": 0, "min": 0, "tooltip": "Steps to split self attention when using multiple prompts"}),
                 "use_fresca": ("BOOLEAN", {"default": False, "tooltip": "https://github.com/WikiChao/FreSca"}),
-                "fresca_scale_low": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.01}),
-                "fresca_scale_high": ("FLOAT", {"default": 1.25, "min": 0.0, "max": 10.0, "step": 0.01}),
-                "fresca_freq_cutoff": ("INT", {"default": 20, "min": 0, "max": 10000, "step": 1}),
+                "fresca_scale_low": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "FreSca multiplier for low-frequency components of the guidance delta. Raising boosts global contrast/color; lowering reduces it."}),
+                "fresca_scale_high": ("FLOAT", {"default": 1.25, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "FreSca multiplier for high-frequency components of the guidance delta. Raising sharpens fine detail; lowering softens it."}),
+                "fresca_freq_cutoff": ("INT", {"default": 20, "min": 0, "max": 10000, "step": 1, "tooltip": "Frequency cutoff radius separating low and high bands in FreSca. Raising classifies more frequencies as low-band; lowering shifts the split lower."}),
                 "use_tcfg": ("BOOLEAN", {"default": False, "tooltip": "https://arxiv.org/abs/2503.18137 TCFG: Tangential Damping Classifier-free Guidance. CFG artifacts reduction."}),
                 "raag_alpha": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "Alpha value for RAAG, 1.0 is default, 0.0 is disabled."}),
                 "bidirectional_sampling": ("BOOLEAN", {"default": False, "tooltip": "Enable bidirectional sampling, based on https://github.com/ff2416/WanFM"}),
@@ -3248,10 +3248,10 @@ class WanVideoRoPEFunction:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                "rope_function": (rope_functions, {"default": "comfy"}),
-                "ntk_scale_f": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01}),
-                "ntk_scale_h": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01}),
-                "ntk_scale_w": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01}),
+                "rope_function": (rope_functions, {"default": "comfy", "tooltip": "Rotary positional embedding implementation (comfy is torch.compile-friendly; comfy_chunked reduces peak VRAM)."}),
+                "ntk_scale_f": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "NTK-aware RoPE frequency scale along the temporal axis. Raising extrapolates to longer durations; 1.0 leaves scaling unchanged."}),
+                "ntk_scale_h": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "NTK-aware RoPE frequency scale along height. Raising adapts RoPE for taller resolutions; 1.0 leaves scaling unchanged."}),
+                "ntk_scale_w": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "NTK-aware RoPE frequency scale along width. Raising adapts RoPE for wider resolutions; 1.0 leaves scaling unchanged."}),
             },
         }
 
@@ -3277,7 +3277,7 @@ class WanVideoAddTTMLatents:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "embeds": ("WANVIDIMAGE_EMBEDS",),
+            "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dict to attach Time-to-Move reference latents and masks to."}),
             "reference_latents": ("LATENT", {"tooltip": "Latents used as reference for TTM"}),
             "mask": ("MASK", {"tooltip": "Mask used for TTM"}),
             "start_step": ("INT", {"default": 0, "min": -1, "max": 1000, "step": 1, "tooltip": "Start step for whole denoising process"}),
@@ -3325,8 +3325,8 @@ class WanVideoDecode:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "vae": ("WANVAE",),
-                    "samples": ("LATENT",),
+                    "vae": ("WANVAE", {"tooltip": "Wan VAE model used to decode the sampled latents into frames."}),
+                    "samples": ("LATENT", {"tooltip": "Latent samples (or pre-decoded video container) from the sampler."}),
                     "enable_vae_tiling": ("BOOLEAN", {"default": False, "tooltip": (
                         "Drastically reduces memory use but will introduce seams at tile stride boundaries. "
                         "The location and number of seams is dictated by the tile stride size. "
@@ -3340,7 +3340,7 @@ class WanVideoDecode:
                     "tile_stride_y": ("INT", {"default": 128, "min": 32, "max": 2040, "step": 8, "tooltip": "Tile stride height in pixels. Smaller values use less VRAM but will introduce more seams."}),
                     },
                     "optional": {
-                        "normalization": (["default", "minmax", "none"], {"advanced": True}),
+                        "normalization": (["default", "minmax", "none"], {"advanced": True, "tooltip": "Output range normalization: default clamps [-1,1] to [0,1], minmax stretches min/max, none skips normalization."}),
                     }
                 }
 
@@ -3438,8 +3438,8 @@ class WanVideoEncodeLatentBatch:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "vae": ("WANVAE",),
-                    "images": ("IMAGE",),
+                    "vae": ("WANVAE", {"tooltip": "Wan VAE model used to encode each image in the batch."}),
+                    "images": ("IMAGE", {"tooltip": "Batch of images encoded individually into single-frame latents."}),
                     "enable_vae_tiling": ("BOOLEAN", {"default": False, "tooltip": "Drastically reduces memory use but may introduce seams"}),
                     "tile_x": ("INT", {"default": 272, "min": 64, "max": 2048, "step": 1, "tooltip": "Tile size in pixels, smaller values use less VRAM, may introduce more seams"}),
                     "tile_y": ("INT", {"default": 272, "min": 64, "max": 2048, "step": 1, "tooltip": "Tile size in pixels, smaller values use less VRAM, may introduce more seams"}),
@@ -3492,8 +3492,8 @@ class WanVideoEncode:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "vae": ("WANVAE",),
-                    "image": ("IMAGE",),
+                    "vae": ("WANVAE", {"tooltip": "Wan VAE model used to encode the video/image sequence into latents."}),
+                    "image": ("IMAGE", {"tooltip": "Input image or video frame sequence to encode into Wan latent space."}),
                     "enable_vae_tiling": ("BOOLEAN", {"default": False, "tooltip": "Drastically reduces memory use but may introduce seams"}),
                     "tile_x": ("INT", {"default": 272, "min": 64, "max": 2048, "step": 1, "tooltip": "Tile size in pixels, smaller values use less VRAM, may introduce more seams"}),
                     "tile_y": ("INT", {"default": 272, "min": 64, "max": 2048, "step": 1, "tooltip": "Tile size in pixels, smaller values use less VRAM, may introduce more seams"}),
@@ -3503,7 +3503,7 @@ class WanVideoEncode:
                     "optional": {
                         "noise_aug_strength": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Strength of noise augmentation, helpful for leapfusion I2V where some noise can add motion and give sharper results"}),
                         "latent_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Additional latent multiplier, helpful for leapfusion I2V where lower values allow for more motion"}),
-                        "mask": ("MASK", ),
+                        "mask": ("MASK", {"tooltip": "Optional noise mask stored on the output latent dict for masked inpainting."} ),
                     }
                 }
 
@@ -3560,11 +3560,11 @@ class WanAnimatePlusBernini:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "vae": ("WANVAE",),
+                "vae": ("WANVAE", {"tooltip": "Wan VAE used to encode source video, reference video, and reference images."}),
                 "task_type": (["t2v", "v2v", "r2v", "rv2v"], {"default": "t2v", "tooltip": "Select your task type to see the recommended sampler guidance settings"}),
-                "width": ("INT", {"default": 832, "min": 16, "max": 8192, "step": 16}),
-                "height": ("INT", {"default": 480, "min": 16, "max": 8192, "step": 16}),
-                "num_frames": ("INT", {"default": 81, "min": 1, "max": 8192, "step": 4}),
+                "width": ("INT", {"default": 832, "min": 16, "max": 8192, "step": 16, "tooltip": "Target output width in pixels (also used to resize source_video). Raising increases resolution and VRAM usage; lowering is faster."}),
+                "height": ("INT", {"default": 480, "min": 16, "max": 8192, "step": 16, "tooltip": "Target output height in pixels (also used to resize source_video). Raising increases resolution and VRAM usage; lowering is faster."}),
+                "num_frames": ("INT", {"default": 81, "min": 1, "max": 8192, "step": 4, "tooltip": "Total number of pixel frames to generate. Raising lengthens the output video; lowering shortens it."}),
             },
             "optional": {
                 "source_video": ("IMAGE", {"tooltip": "Source video to edit/restyle (v2v/rv2v). Resized to width/height. Acts as the edit base."}),

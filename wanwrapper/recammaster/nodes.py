@@ -140,7 +140,7 @@ class WanVideoReCamMasterCameraEmbed:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "camera_poses": ("CAMERAPOSES",),
+            "camera_poses": ("CAMERAPOSES", {"tooltip": "Sequence of 4x4 camera pose matrices defining the target camera trajectory"}),
             "latents": ("LATENT", {"tooltip": "source video"}),
         },
         }
@@ -222,11 +222,11 @@ class ReCamMasterPoseVisualizer:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "camera_poses": ("CAMERAPOSES",),
-            "base_xval": ("FLOAT", {"default": 0.2,"min": 0, "max": 100, "step": 0.01}),
-            "zval": ("FLOAT", {"default": 0.3,"min": 0, "max": 100, "step": 0.01}),
-            "scale": ("FLOAT", {"default": 1.0,"min": 0.01, "max": 10.0, "step": 0.01}),
-            "arrow_length": ("FLOAT", {"default": 1,"min": 0, "max": 100, "step": 0.01}),
+            "camera_poses": ("CAMERAPOSES", {"tooltip": "Camera pose trajectory array to visualize in 3D space"}),
+            "base_xval": ("FLOAT", {"default": 0.2,"min": 0, "max": 100, "step": 0.01, "tooltip": "Half-width of each plotted camera frustum pyramid and offset of forward arrows; larger values draw wider pyramids"}),
+            "zval": ("FLOAT", {"default": 0.3,"min": 0, "max": 100, "step": 0.01, "tooltip": "Depth length of each plotted camera frustum pyramid along its viewing axis; higher values draw deeper pyramids"}),
+            "scale": ("FLOAT", {"default": 1.0,"min": 0.01, "max": 10.0, "step": 0.01, "tooltip": "3D axis range multiplier setting plot bounds to [-2*scale, 2*scale]; higher values zoom out the view"}),
+            "arrow_length": ("FLOAT", {"default": 1,"min": 0, "max": 100, "step": 0.01, "tooltip": "Length of the forward-direction arrow drawn at each camera pose (0 disables arrows)"}),
             },
             }
     

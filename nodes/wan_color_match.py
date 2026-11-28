@@ -48,7 +48,7 @@ class WanAnchorColorMatchC2C:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "images": ("IMAGE",),
+                "images": ("IMAGE", {"tooltip": "Video frames [B,H,W,C] to color-match against the chosen anchor frame."}),
                 "anchor": (["first_frame", "last_frame", "reference"], {
                     "default": "first_frame",
                     "tooltip": "Colour target every frame is matched to. 'reference' uses the wired reference image.",

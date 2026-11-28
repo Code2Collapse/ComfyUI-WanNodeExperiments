@@ -50,17 +50,17 @@ class WanVideoAddS2VEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach S2V audio, reference, and pose data to"}),
                     "frame_window_size": ("INT", {"default": 80, "min": 1, "max": 100000, "step": 1, "tooltip": "Number of frames in a single window"}),
                     "audio_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.1, "tooltip": "Scale factor for audio embeddings"}),
                     "pose_start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percentage for pose embeddings"}),
                     "pose_end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percentage for pose embeddings"})
                 },
                 "optional": {
-                    "audio_encoder_output": ("AUDIO_ENCODER_OUTPUT",),
-                    "ref_latent": ("LATENT",),
-                    "pose_latent": ("LATENT",),
-                    "vae": ("WANVAE",),
+                    "audio_encoder_output": ("AUDIO_ENCODER_OUTPUT", {"tooltip": "Encoded audio features driving speech-to-video lip and facial motion"}),
+                    "ref_latent": ("LATENT", {"tooltip": "Reference latent encoding the subject appearance to preserve across frames"}),
+                    "pose_latent": ("LATENT", {"tooltip": "Pose latent sequence guiding body and head movement"}),
+                    "vae": ("WANVAE", {"tooltip": "Wan VAE model used when encoding or slicing reference/pose latents"}),
                     "enable_framepack": ("BOOLEAN", {"default": False, "tooltip": "Enable Framepack sampling loop, not compatible with context windows"})
                 }
         }

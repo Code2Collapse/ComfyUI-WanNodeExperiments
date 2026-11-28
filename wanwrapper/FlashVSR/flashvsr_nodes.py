@@ -10,7 +10,7 @@ class WanVideoAddFlashVSRInput:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach FlashVSR low-resolution reference frames to"}),
                     "images": ("IMAGE", {"tooltip": "Low-res video frames to enhance"}),
                     "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 2.0, "step": 0.01, "tooltip": "Strength to apply the FlashVSR latent"}),
                 }
@@ -37,7 +37,7 @@ class WanVideoFlashVSRDecoderLoader:
             },
             "optional": {
                 "precision": (["fp16", "fp32", "bf16"],
-                    {"default": "bf16"}
+                    {"default": "bf16", "tooltip": "Floating-point precision used when loading and running the FlashVSR TC decoder"}
                 ),
             }
         }

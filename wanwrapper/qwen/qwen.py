@@ -79,9 +79,9 @@ class QwenLoader:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "model": (folder_paths.get_filename_list("text_encoders"), ),
-            "load_device": (["main_device", "offload_device"], {"advanced": True}),
-            "precision": (["fp16", "bf16", "fp32"], {"default": "bf16"}),
+            "model": (folder_paths.get_filename_list("text_encoders"), {"tooltip": "Qwen2 LLM checkpoint loaded from ComfyUI/models/text_encoders for prompt extension"}),
+            "load_device": (["main_device", "offload_device"], {"advanced": True, "tooltip": "Device to load the Qwen2 weights onto initially; offload_device keeps VRAM free when idle"}),
+            "precision": (["fp16", "bf16", "fp32"], {"default": "bf16", "tooltip": "Floating-point precision used for the Qwen2 language model weights"}),
         },
     }
     RETURN_TYPES = ("QWENMODEL",)
@@ -144,8 +144,8 @@ class WanVideoPromptExtender:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "qwen": ("QWENMODEL", ),
-            "prompt": ("STRING", {"multiline": True}),
+            "qwen": ("QWENMODEL", {"tooltip": "Loaded Qwen2 model and tokenizer returned by QwenLoader"}),
+            "prompt": ("STRING", {"multiline": True, "tooltip": "Input prompt text to expand or rewrite using the selected system prompt"}),
             "max_new_tokens": ("INT", {"default": 512, "min": 1, "max": 2048, "step": 1, "tooltip": "Maximum number of new tokens to generate."}),
             "device": (["gpu", "cpu"], {"default": "gpu", "tooltip": "Device to run the model on. Default uses the main device."}),
             "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Force offload the model to the offload device after generation. Useful for large models."})
@@ -155,7 +155,7 @@ class WanVideoPromptExtender:
             "custom_system_prompt": ("STRING", {"default": "", "forceInput": True, "tooltip": "Custom system prompt to use instead of the predefined ones."}),
             # L9.103: declared, so frontend 1.53 counts the seed control it adds anyway; without it, migrateWidgetsValues
             # matched (one forceInput) and deleted a value on every load - the seed came back as "randomize".
-            "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "control_after_generate": True}),
+            "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "control_after_generate": True, "tooltip": "Random seed for sampling the extended prompt text"}),
         }
         }
     RETURN_TYPES = ("STRING",)
@@ -208,7 +208,7 @@ class WanVideoPromptExtenderSelect:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "model": (folder_paths.get_filename_list("text_encoders"), ),
+            "model": (folder_paths.get_filename_list("text_encoders"), {"tooltip": "Qwen2 LLM checkpoint from ComfyUI/models/text_encoders to use inside WanVideoTextEncodeCached"}),
             "max_new_tokens": ("INT", {"default": 512, "min": 1, "max": 2048, "step": 1, "tooltip": "Maximum number of new tokens to generate."}),
             "system_prompt": (SYSTEM_PROMPT_KEYS, {"tooltip": "System prompt to use for the model."}),
         },
@@ -216,7 +216,7 @@ class WanVideoPromptExtenderSelect:
             "custom_system_prompt": ("STRING", {"default": "", "forceInput": True, "tooltip": "Custom system prompt to use instead of the predefined ones."}),
             # L9.103: declared, so frontend 1.53 counts the seed control it adds anyway; without it, migrateWidgetsValues
             # matched (one forceInput) and deleted a value on every load - the seed came back as "randomize".
-            "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "control_after_generate": True}),
+            "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "control_after_generate": True, "tooltip": "Random seed passed to prompt extension generation"}),
         }
         }
     RETURN_TYPES = ("WANVIDEOPROMPTEXTENDER_ARGS",)

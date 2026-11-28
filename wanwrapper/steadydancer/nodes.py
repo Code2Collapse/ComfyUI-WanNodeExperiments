@@ -19,16 +19,16 @@ class WanVideoAddSteadyDancerEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
-                    "pose_latents_positive": ("LATENT",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach SteadyDancer pose conditioning to"}),
+                    "pose_latents_positive": ("LATENT", {"tooltip": "Encoded positive driving pose latents for SteadyDancer"}),
                     "pose_strength_spatial": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Strength of the pose embedding"}),
                     "pose_strength_temporal": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Strength of the pose embedding"}),
                     "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percentage of the embedding application"}),
                     "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percentage of the embedding application"}),
                 },
                 "optional": {
-                    "pose_latents_negative": ("LATENT",),
-                    "clip_vision_embeds": ("WANVIDIMAGE_CLIPEMBEDS",),
+                    "pose_latents_negative": ("LATENT", {"tooltip": "Optional negative pose latents used during the unconditional CFG pass"}),
+                    "clip_vision_embeds": ("WANVIDIMAGE_CLIPEMBEDS", {"tooltip": "Optional CLIP Vision embeddings paired with the SteadyDancer pose condition"}),
                     
                 }
         }

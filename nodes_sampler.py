@@ -117,35 +117,35 @@ class WanVideoSampler:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "model": ("WANVIDEOMODEL",),
-                "image_embeds": ("WANVIDIMAGE_EMBEDS", ),
-                "steps": ("INT", {"default": 30, "min": 1}),
-                "cfg": ("FLOAT", {"default": 6.0, "min": 0.0, "max": 30.0, "step": 0.01}),
-                "shift": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 1000.0, "step": 0.01}),
-                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "model": ("WANVIDEOMODEL", {"tooltip": "Wan video diffusion model loaded by WanVideoModelLoader."}),
+                "image_embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Image/video/conditioning embeddings dict (or empty embeds for T2V)."}),
+                "steps": ("INT", {"default": 30, "min": 1, "tooltip": "Number of denoising steps. Raising improves detail at longer runtime; lowering is faster."}),
+                "cfg": ("FLOAT", {"default": 6.0, "min": 0.0, "max": 30.0, "step": 0.01, "tooltip": "Classifier-Free Guidance scale (or float list per step). Raising increases prompt adherence; 1.0 disables uncond pass."}),
+                "shift": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 1000.0, "step": 0.01, "tooltip": "Flow-matching timestep shift. Raising spends more steps at higher noise; lowering focuses on lower noise."}),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "tooltip": "Random seed for initial noise generation and stochastic scheduler steps."}),
                 "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Moves the model to the offload device after sampling"}),
-                "scheduler": (scheduler_list, {"default": "unipc",}),
+                "scheduler": (scheduler_list, {"default": "unipc", "tooltip": "Noise scheduler algorithm or precomputed scheduler dict used for denoising."}),
                 "riflex_freq_index": ("INT", {"default": 0, "min": 0, "max": 1000, "step": 1, "tooltip": "Frequency index for RIFLEX, disabled when 0, default 6. Allows for new frames to be generated after without looping"}),
             },
             "optional": {
-                "text_embeds": ("WANVIDEOTEXTEMBEDS", ),
+                "text_embeds": ("WANVIDEOTEXTEMBEDS", {"tooltip": "Encoded positive and negative prompt embeddings from WanVideoTextEncode."}),
                 "samples": ("LATENT", {"tooltip": "init Latents to use for video2video process"} ),
-                "denoise_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01}),
-                "feta_args": ("FETAARGS", ),
-                "context_options": ("WANVIDCONTEXT", ),
-                "cache_args": ("CACHEARGS", ),
+                "denoise_strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Fraction of the schedule to denoise for video-to-video. Raising toward 1.0 regenerates more; lowering preserves the input latent."}),
+                "feta_args": ("FETAARGS", {"tooltip": "Optional Enhance-A-Video settings for cross-frame attention enhancement."}),
+                "context_options": ("WANVIDCONTEXT", {"tooltip": "Optional sliding context-window settings for videos longer than a single window."}),
+                "cache_args": ("CACHEARGS", {"tooltip": "Optional TeaCache, MagCache, or EasyCache configuration to skip redundant steps."}),
                 "flowedit_args": ("FLOWEDITARGS", {"tooltip": "FlowEdit support has been deprecated"}),
                 "batched_cfg": ("BOOLEAN", {"default": False, "tooltip": "Batch cond and uncond for faster sampling, possibly faster on some hardware, uses more memory"}),
-                "slg_args": ("SLGARGS", ),
+                "slg_args": ("SLGARGS", {"tooltip": "Optional Skip-Layer Guidance settings specifying blocks and step range to skip on uncond."}),
                 "rope_function": (rope_functions, {"default": "comfy", "tooltip": "Comfy's RoPE implementation doesn't use complex numbers and can thus be compiled, that should be a lot faster when using torch.compile. Chunked version has reduced peak VRAM usage when not using torch.compile"}),
-                "loop_args": ("LOOPARGS", ),
-                "experimental_args": ("EXPERIMENTALARGS", ),
-                "sigmas": ("SIGMAS", ),
-                "unianimate_poses": ("UNIANIMATE_POSE", ),
-                "fantasytalking_embeds": ("FANTASYTALKING_EMBEDS", ),
-                "uni3c_embeds": ("UNI3C_EMBEDS", ),
-                "multitalk_embeds": ("MULTITALK_EMBEDS", ),
-                "freeinit_args": ("FREEINITARGS", ),
+                "loop_args": ("LOOPARGS", {"tooltip": "Optional Mobius latent-shift looping settings for seamless looping video."}),
+                "experimental_args": ("EXPERIMENTALARGS", {"tooltip": "Optional experimental guidance and rescaling flags (CFG-Zero*, TCFG, FreSca, RAAG, TSR)."}),
+                "sigmas": ("SIGMAS", {"tooltip": "Optional custom sigma schedule overriding the scheduler's default noise levels."}),
+                "unianimate_poses": ("UNIANIMATE_POSE", {"tooltip": "Optional UniAnimate DWPose and reference pose embeddings."}),
+                "fantasytalking_embeds": ("FANTASYTALKING_EMBEDS", {"tooltip": "Optional FantasyTalking audio projection embeddings."}),
+                "uni3c_embeds": ("UNI3C_EMBEDS", {"tooltip": "Optional Uni3C ControlNet render latent and weight embeddings."}),
+                "multitalk_embeds": ("MULTITALK_EMBEDS", {"tooltip": "Optional MultiTalk/InfiniteTalk audio embeddings and speaker masks."}),
+                "freeinit_args": ("FREEINITARGS", {"tooltip": "Optional FreeInit multi-iteration frequency-mixing noise reinitialization settings."}),
                 "start_step": ("INT", {"default": 0, "min": 0, "max": 10000, "step": 1, "tooltip": "Start step for the sampling, 0 means full sampling, otherwise samples only from this step"}),
                 "end_step": ("INT", {"default": -1, "min": -1, "max": 10000, "step": 1, "tooltip": "End step for the sampling, -1 means full sampling, otherwise samples only until this step"}),
                 "add_noise_to_samples": ("BOOLEAN", {"default": False, "tooltip": "Add noise to the samples before sampling, needed for video2video sampling when starting from clean video"}),
@@ -4383,7 +4383,7 @@ class WanVideoSamplerFromSettings(WanVideoSampler):
     def INPUT_TYPES(s):
         return {
             "required": {
-                "sampler_inputs": ("SAMPLER_ARGS",),},
+                "sampler_inputs": ("SAMPLER_ARGS", {"tooltip": "Bundled sampler arguments produced by WanVideoSamplerSettings."}),},
         }
 
     def process(self, sampler_inputs):
@@ -4398,17 +4398,17 @@ class WanVideoSamplerExtraArgs():
             },
             "optional": {
                 "riflex_freq_index": ("INT", {"default": 0, "min": 0, "max": 1000, "step": 1, "tooltip": "Frequency index for RIFLEX, disabled when 0, default 6. Allows for new frames to be generated after without looping"}),
-                "feta_args": ("FETAARGS", ),
-                "context_options": ("WANVIDCONTEXT", ),
-                "cache_args": ("CACHEARGS", ),
-                "slg_args": ("SLGARGS", ),
+                "feta_args": ("FETAARGS", {"tooltip": "Optional Enhance-A-Video settings for cross-frame attention enhancement."}),
+                "context_options": ("WANVIDCONTEXT", {"tooltip": "Optional sliding context-window settings for videos longer than a single window."}),
+                "cache_args": ("CACHEARGS", {"tooltip": "Optional TeaCache, MagCache, or EasyCache configuration to skip redundant steps."}),
+                "slg_args": ("SLGARGS", {"tooltip": "Optional Skip-Layer Guidance settings specifying blocks and step range to skip on uncond."}),
                 "rope_function": (rope_functions, {"default": "comfy", "tooltip": "Comfy's RoPE implementation doesn't use complex numbers and can thus be compiled, that should be a lot faster when using torch.compile. Chunked version has reduced peak VRAM usage when not using torch.compile"}),
-                "loop_args": ("LOOPARGS", ),
-                "experimental_args": ("EXPERIMENTALARGS", ),
-                "unianimate_poses": ("UNIANIMATE_POSE", ),
-                "fantasytalking_embeds": ("FANTASYTALKING_EMBEDS", ),
-                "uni3c_embeds": ("UNI3C_EMBEDS", ),
-                "multitalk_embeds": ("MULTITALK_EMBEDS", ),
+                "loop_args": ("LOOPARGS", {"tooltip": "Optional Mobius latent-shift looping settings for seamless looping video."}),
+                "experimental_args": ("EXPERIMENTALARGS", {"tooltip": "Optional experimental guidance and rescaling flags (CFG-Zero*, TCFG, FreSca, RAAG, TSR)."}),
+                "unianimate_poses": ("UNIANIMATE_POSE", {"tooltip": "Optional UniAnimate DWPose and reference pose embeddings."}),
+                "fantasytalking_embeds": ("FANTASYTALKING_EMBEDS", {"tooltip": "Optional FantasyTalking audio projection embeddings."}),
+                "uni3c_embeds": ("UNI3C_EMBEDS", {"tooltip": "Optional Uni3C ControlNet render latent and weight embeddings."}),
+                "multitalk_embeds": ("MULTITALK_EMBEDS", {"tooltip": "Optional MultiTalk/InfiniteTalk audio embeddings and speaker masks."}),
             }
         }
     RETURN_TYPES = ("WANVIDSAMPLEREXTRAARGS",)
@@ -4425,15 +4425,15 @@ class WanVideoSamplerv2(WanVideoSampler):
     def INPUT_TYPES(s):
         return {
             "required": {
-                "model": ("WANVIDEOMODEL",),
-                "image_embeds": ("WANVIDIMAGE_EMBEDS", ),
-                "cfg": ("FLOAT", {"default": 6.0, "min": 0.0, "max": 30.0, "step": 0.01}),
-                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff}),
+                "model": ("WANVIDEOMODEL", {"tooltip": "Wan video diffusion model loaded by WanVideoModelLoader."}),
+                "image_embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Image/video/conditioning embeddings dict (or empty embeds for T2V)."}),
+                "cfg": ("FLOAT", {"default": 6.0, "min": 0.0, "max": 30.0, "step": 0.01, "tooltip": "Classifier-Free Guidance scale. Raising increases prompt adherence; 1.0 disables uncond pass."}),
+                "seed": ("INT", {"default": 0, "min": 0, "max": 0xffffffffffffffff, "tooltip": "Random seed for initial noise generation and stochastic scheduler steps."}),
                 "force_offload": ("BOOLEAN", {"default": True, "tooltip": "Moves the model to the offload device after sampling"}),
-                "scheduler": ("WANVIDEOSCHEDULER",),
+                "scheduler": ("WANVIDEOSCHEDULER", {"tooltip": "Preconfigured scheduler and timesteps bundle from WanVideoSchedulerv2."}),
             },
             "optional": {
-                "text_embeds": ("WANVIDEOTEXTEMBEDS", ),
+                "text_embeds": ("WANVIDEOTEXTEMBEDS", {"tooltip": "Encoded positive and negative prompt embeddings from WanVideoTextEncode."}),
                 "samples": ("LATENT", {"tooltip": "init Latents to use for video2video process"} ),
                 "add_noise_to_samples": ("BOOLEAN", {"default": False, "tooltip": "Add noise to the samples before sampling, needed for video2video sampling when starting from clean video"}),
                 "guidance_mode": (["cfg", "apg", "apg_chain", "cfg_chain"], {"default": "cfg", "tooltip": "Guidance mode: cfg (standard CFG), apg (single-condition APG), apg_chain (image-reference APG chain), or cfg_chain (Bernini chained CFG)"}),
@@ -4446,7 +4446,7 @@ class WanVideoSamplerv2(WanVideoSampler):
                 "chain_omega_V": ("FLOAT", {"default": 1.25, "min": 0.0, "max": 30.0, "step": 0.01, "tooltip": "Chain CFG: video-only guidance strength"}),
                 "chain_omega_I": ("FLOAT", {"default": 4.5, "min": 0.0, "max": 30.0, "step": 0.01, "tooltip": "Chain CFG: extra reference context strength (VI - V; reference video/images)"}),
                 "chain_omega_TI": ("FLOAT", {"default": 4.0, "min": 0.0, "max": 30.0, "step": 0.01, "tooltip": "Chain CFG: text+image guidance strength"}),
-                "extra_args": ("WANVIDSAMPLEREXTRAARGS", ),
+                "extra_args": ("WANVIDSAMPLEREXTRAARGS", {"tooltip": "Optional bundle of extra sampler arguments from WanVideoSamplerExtraArgs."}),
             }
         }
 
@@ -4468,14 +4468,14 @@ class WanVideoScheduler:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                "scheduler": (scheduler_list, {"default": "unipc"}),
+                "scheduler": (scheduler_list, {"default": "unipc", "tooltip": "Noise scheduler algorithm used to compute timesteps and sigmas."}),
                 "steps": ("INT", {"default": 30, "min": 1, "tooltip": "Number of steps for the scheduler"}),
-                "shift": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 1000.0, "step": 0.01}),
+                "shift": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 1000.0, "step": 0.01, "tooltip": "Flow-matching timestep shift. Raising spends more steps at higher noise levels; lowering concentrates on finer detail."}),
                 "start_step": ("INT", {"default": 0, "min": 0, "tooltip": "Starting step for the scheduler"}),
                 "end_step": ("INT", {"default": -1, "min": -1, "tooltip": "Ending step for the scheduler"})
             },
             "optional": {
-                "sigmas": ("SIGMAS", ),
+                "sigmas": ("SIGMAS", {"tooltip": "Optional custom sigma schedule overriding the scheduler's default curve."}),
                 "enhance_hf": ("BOOLEAN", {"default": False, "tooltip": "Enhanced high-frequency denoising schedule"}),
             },
             "hidden": {
@@ -4573,14 +4573,14 @@ class WanVideoSchedulerv2(WanVideoScheduler):
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                "scheduler": (scheduler_list, {"default": "unipc"}),
+                "scheduler": (scheduler_list, {"default": "unipc", "tooltip": "Noise scheduler algorithm used to compute timesteps and sigmas."}),
                 "steps": ("INT", {"default": 30, "min": 1, "tooltip": "Number of steps for the scheduler"}),
-                "shift": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 1000.0, "step": 0.01}),
+                "shift": ("FLOAT", {"default": 5.0, "min": 0.0, "max": 1000.0, "step": 0.01, "tooltip": "Flow-matching timestep shift. Raising spends more steps at higher noise levels; lowering concentrates on finer detail."}),
                 "start_step": ("INT", {"default": 0, "min": 0, "tooltip": "Starting step for the scheduler"}),
                 "end_step": ("INT", {"default": -1, "min": -1, "tooltip": "Ending step for the scheduler"})
             },
             "optional": {
-                "sigmas": ("SIGMAS", ),
+                "sigmas": ("SIGMAS", {"tooltip": "Optional custom sigma schedule overriding the scheduler's default curve."}),
                 "enhance_hf": ("BOOLEAN", {"default": False, "tooltip": "Enhanced high-frequency denoising schedule"}),
             },
             "hidden": {

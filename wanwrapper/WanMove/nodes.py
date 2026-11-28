@@ -14,8 +14,8 @@ class WanVideoWanDrawWanMoveTracks:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "images": ("IMAGE",),
-                    "tracks": ("TRACKS",),
+                    "images": ("IMAGE", {"tooltip": "Input video frames onto which the WanMove trajectory points and lines are drawn"}),
+                    "tracks": ("TRACKS", {"tooltip": "Comfy Tracks dictionary containing track_path coordinates and track_visibility"}),
                 },
                 "optional": {
                     "line_resolution": ("INT", {"default": 24, "min": 4, "max": 64, "step": 1, "tooltip": "Number of points to use for each line segment"}),
@@ -50,11 +50,11 @@ class WanVideoAddWanMoveTracks:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "image_embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "image_embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach WanMove trajectory conditioning to"}),
                     "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "Strength of the reference embedding"}),
                 },
                 "optional": {
-                    "track_mask": ("MASK",),
+                    "track_mask": ("MASK", {"tooltip": "Optional spatial-temporal visibility mask overriding which frames each track is active on"}),
                     "track_coords": ("STRING", {"forceInput": True, "tooltip": "JSON string or list of JSON strings representing the tracks"}),
                     "tracks": ("TRACKS", {"tooltip": "Alternatively use Comfy Tracks dictionary"}),
                 }
@@ -148,11 +148,11 @@ class WanMove_native:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "positive": ("CONDITIONING",),
+            "positive": ("CONDITIONING", {"tooltip": "Native ComfyUI positive conditioning containing concat_latent_image to inject WanMove tracks into"}),
             "track_coords": ("STRING", {"forceInput": True, "tooltip": "JSON string or list of JSON strings representing the tracks"}),
             },
             "optional": {
-                "track_mask": ("MASK",),
+                "track_mask": ("MASK", {"tooltip": "Optional mask marking frames where tracks are visible"}),
             }
         }
 

@@ -77,12 +77,16 @@ class WanDirectorInspector:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "info": ("STRING", {"forceInput": True}),
+                "info": ("STRING", {"forceInput": True,
+                                    "tooltip": "JSON plan metadata emitted by WanDirector's info output."}),
             },
             "optional": {
-                "quality_recipe": ("STRING", {"forceInput": True}),
-                "tracks_program": ("STRING", {"forceInput": True}),
-                "guide_data": ("STRING", {"forceInput": True}),
+                "quality_recipe": ("STRING", {"forceInput": True,
+                                              "tooltip": "Optional quality_recipe JSON emitted by WanDirector to list active quality features."}),
+                "tracks_program": ("STRING", {"forceInput": True,
+                                              "tooltip": "Optional tracks_program JSON emitted by WanDirector to summarize LoRA, camera, seed, and pose tracks."}),
+                "guide_data": ("STRING", {"forceInput": True,
+                                          "tooltip": "Optional guide_data JSON emitted by WanDirector to display per-segment guide strengths."}),
             },
         }
 

@@ -9,15 +9,15 @@ class WanVideoAddOneToAllReferenceEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach OneToAll reference image latents to"}),
                     "vae": ("WANVAE", {"tooltip": "VAE model"}),
-                    "ref_image": ("IMAGE",),
+                    "ref_image": ("IMAGE", {"tooltip": "Reference subject/appearance image encoded by the VAE for OneToAll animation"}),
                     "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "Strength of the reference embedding"}),
                     "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percentage of the embedding application"}),
                     "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percentage of the embedding application"}),
                 },
                 "optional": {
-                    "ref_mask": ("MASK",),
+                    "ref_mask": ("MASK", {"tooltip": "Optional mask identifying the reference foreground region; generates unconditional empty mask when provided"}),
                 }
         }
 
@@ -60,14 +60,14 @@ class WanVideoAddOneToAllPoseEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach OneToAll pose control images to"}),
                     "pose_images": ("IMAGE", {"tooltip": "Pose images for the entire video"}),
                     "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "Strength of the pose control"}),
                     "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percentage of the pose control application"}),
                     "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percentage of the pose control application"}),
                 },
                 "optional": {
-                    "pose_prefix_image": ("IMAGE",),
+                    "pose_prefix_image": ("IMAGE", {"tooltip": "Optional reference/prefix pose image aligning the starting frame (defaults to the first frame of pose_images)"}),
                     "pose_cfg_scale": ("FLOAT", {"default": 1.5, "min": 0.0, "max": 10.0, "step": 0.01, "tooltip": "CFG scale for the pose control, has no effect if main cfg scale is 1.0"}),
                 }
         }
@@ -98,7 +98,7 @@ class WanVideoAddOneToAllExtendEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Base image embeddings dictionary to attach previous OneToAll continuation latents to"}),
                     "prev_latents": ("LATENT", {"tooltip": "Previous latents to be used to continue generation"}),
                     "window_size": ("INT", {"default": 81, "min": 1, "max": 256, "step": 1, "tooltip": "Number of new frames to generate" }),
                     "overlap": ("INT", {"default": 5, "min": 0, "max": 64, "step": 1, "tooltip": "Number of overlapping frames between previous and new frames" }),

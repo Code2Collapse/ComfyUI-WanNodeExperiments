@@ -17,7 +17,7 @@ class WanVideoControlnetLoader:
             "required": {
                 "model": (folder_paths.get_filename_list("controlnet"), {"tooltip": "These models are loaded from the 'ComfyUI/models/controlnet' -folder",}),
 
-            "base_precision": (["fp32", "bf16", "fp16"], {"default": "bf16"}),
+            "base_precision": (["fp32", "bf16", "fp16"], {"default": "bf16", "tooltip": "Base floating-point precision for the ControlNet weights and layers"}),
             "quantization": (['disabled', 'fp8_e4m3fn', 'fp8_e4m3fn_fast', 'fp8_e5m2', 'fp8_e4m3fn_fast_no_ffn'], {"default": 'disabled', "tooltip": "optional quantization method"}),
             "load_device": (["main_device", "offload_device"], {"default": "main_device", "tooltip": "Initial device to load the model to, NOT recommended with the larger models unless you have 48GB+ VRAM"}),
             },
@@ -125,9 +125,9 @@ class WanVideoControlnetApply:
     def INPUT_TYPES(s):
         return {
             "required": {
-                "model": ("WANVIDEOMODEL", ),
-                "controlnet": ("WANVIDEOCONTROLNET", ),
-                "control_images": ("IMAGE", ),
+                "model": ("WANVIDEOMODEL", {"tooltip": "Wan video model to attach the ControlNet conditioning to"}),
+                "controlnet": ("WANVIDEOCONTROLNET", {"tooltip": "Loaded Wan ControlNet model"}),
+                "control_images": ("IMAGE", {"tooltip": "Control frame sequence (e.g. depth, canny, pose) aligned with the video dimensions"}),
                 "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.0001, "tooltip": "controlnet strength"}),
                 "control_stride": ("INT", {"default": 3, "min": 1, "max": 8, "step": 1, "tooltip": "controlnet stride"}),
                 "control_start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percent of the steps to apply controlnet"}),

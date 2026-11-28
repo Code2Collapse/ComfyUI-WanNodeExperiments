@@ -56,7 +56,7 @@ class WhisperModelLoader:
         return {
             "required": {
                 "model": (folder_paths.get_filename_list("audio_encoders"), {"tooltip": "These models are loaded from the 'ComfyUI/models/audio_encoders' folder",}),
-                "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16"}),
+                "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16", "tooltip": "Floating-point precision used for the Whisper audio encoder weights"}),
                 "load_device": (["main_device", "offload_device"], {"default": "main_device", "tooltip": "Initial device to load the model to, NOT recommended with the larger models unless you have 48GB+ VRAM"}),
             },
         }
@@ -121,18 +121,18 @@ class HuMoEmbeds:
     def INPUT_TYPES(s):
         return {"required": {
             "num_frames": ("INT", {"default": 81, "min": -1, "max": 10000, "step": 1, "tooltip": "The total frame count to generate."}),
-            "width": ("INT", {"default": 832, "min": 64, "max": 4096, "step": 16}),
-            "height": ("INT", {"default": 480, "min": 64, "max": 4096, "step": 16}),
+            "width": ("INT", {"default": 832, "min": 64, "max": 4096, "step": 16, "tooltip": "Target generation width in pixels (rounded in multiples of 16)"}),
+            "height": ("INT", {"default": 480, "min": 64, "max": 4096, "step": 16, "tooltip": "Target generation height in pixels (rounded in multiples of 16)"}),
             "audio_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "Strength of the audio conditioning"}),
             "audio_cfg_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 100.0, "step": 0.01, "tooltip": "When not 1.0, an extra model pass without audio conditioning is done: slower inference but more motion is allowed"}),
             "audio_start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "The percent of the video to start applying audio conditioning"}),
             "audio_end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "The percent of the video to stop applying audio conditioning"})
         },
             "optional" : {
-                "whisper_model": ("WHISPERMODEL",),
-                "vae": ("WANVAE", ),
+                "whisper_model": ("WHISPERMODEL", {"tooltip": "Loaded Whisper encoder model; required whenever audio is provided"}),
+                "vae": ("WANVAE", {"tooltip": "Wan VAE model used to encode reference images and zero padding frames"}),
                 "reference_images": ("IMAGE", {"tooltip": "reference images for the humo model"}),
-                "audio": ("AUDIO",),
+                "audio": ("AUDIO", {"tooltip": "Optional driving audio waveform encoded with Whisper for HuMo audio-visual sync"}),
                 "tiled_vae": ("BOOLEAN", {"default": False, "tooltip": "Use tiled VAE encoding for reduced memory use"}),
             }
         }
@@ -257,8 +257,8 @@ class WanVideoCombineEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-                    "embeds_1": ("WANVIDIMAGE_EMBEDS",),
-                    "embeds_2": ("WANVIDIMAGE_EMBEDS",),
+                    "embeds_1": ("WANVIDIMAGE_EMBEDS", {"tooltip": "First image embeddings dictionary (base keys may be overwritten by embeds_2)"}),
+                    "embeds_2": ("WANVIDIMAGE_EMBEDS", {"tooltip": "Second image embeddings dictionary whose keys are merged on top of embeds_1"}),
                 }
         }
 

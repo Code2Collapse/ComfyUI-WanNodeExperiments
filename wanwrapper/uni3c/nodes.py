@@ -18,16 +18,16 @@ class WanVideoUni3C_ControlnetLoader:
             "required": {
                 "model": (folder_paths.get_filename_list("controlnet"), {"tooltip": "These models are loaded from the 'ComfyUI/models/controlnet' -folder",}),
 
-            "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16"}),
+            "base_precision": (["fp32", "bf16", "fp16"], {"default": "fp16", "tooltip": "Base floating-point precision for Uni3C ControlNet weights and normalization layers"}),
             "quantization": (['disabled', 'fp8_e4m3fn', 'fp8_e5m2'], {"default": 'disabled', "tooltip": "optional quantization method"}),
             "load_device": (["main_device", "offload_device"], {"default": "offload_device", "tooltip": "Initial device to load the model to, NOT recommended with the larger models unless you have 48GB+ VRAM"}),
             "attention_mode": ([
                     "sdpa",
                     "sageattn",
-                    ], {"default": "sdpa"}),
+                    ], {"default": "sdpa", "tooltip": "Attention kernel used by the Uni3C ControlNet blocks"}),
             },
             "optional": {
-                "compile_args": ("WANCOMPILEARGS", ),
+                "compile_args": ("WANCOMPILEARGS", {"tooltip": "Optional torch.compile settings applied to the Uni3C ControlNet blocks"}),
                 #"block_swap_args": ("BLOCKSWAPARGS", ),
             }
         }
@@ -136,13 +136,13 @@ class WanVideoUni3C_embeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "controlnet": ("WANVIDEOCONTROLNET",),
-            "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001}),
+            "controlnet": ("WANVIDEOCONTROLNET", {"tooltip": "Loaded Uni3C ControlNet model"}),
+            "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.001, "tooltip": "Multiplier for Uni3C ControlNet conditioning strength; higher values enforce stricter 3D guidance, 0 disables it"}),
             "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Start percent of the steps to apply the controlnet"}),
             "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "End percent of the steps to apply the controlnet"}),
             },
             "optional": {
-                "render_latent": ("LATENT",),
+                "render_latent": ("LATENT", {"tooltip": "Optional VAE-encoded point cloud or 3D guide render latents"}),
                 "render_mask": ("MASK", {"tooltip": "NOT IMPLEMENTED!"}),
                 "offload": ("BOOLEAN", {"default": True, "tooltip": "If enabled, the controlnet model will be offloaded before main model block processing to save VRAM."}),
             },

@@ -94,7 +94,7 @@ class APGGuidance:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with Adaptive Projected Guidance."}),
                 "eta": ("FLOAT", {"default": 0.0, "min": -2.0, "max": 2.0, "step": 0.01,
                                   "tooltip": "Reverse momentum on the guidance running average."}),
                 "norm_threshold": ("FLOAT", {"default": 15.0, "min": 0.0, "max": 100.0, "step": 0.1,
@@ -103,8 +103,8 @@ class APGGuidance:
                                               "tooltip": "Keep this fraction of the parallel component (0 = full APG)."}),
             },
             "optional": {
-                "positive": ("CONDITIONING",),
-                "negative": ("CONDITIONING",),
+                "positive": ("CONDITIONING", {"tooltip": "Optional positive conditioning passthrough socket for graph wiring compatibility."}),
+                "negative": ("CONDITIONING", {"tooltip": "Optional negative conditioning passthrough socket for graph wiring compatibility."}),
             },
         }
 
@@ -186,7 +186,7 @@ class ZeResFDGuidance:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with ZeResFDG post-CFG guidance."}),
                 "freq_split": ("FLOAT", {"default": 0.7, "min": 0.0, "max": 1.0, "step": 0.01,
                                          "tooltip": "Low-frequency gain (high gain = 2 - this)."}),
                 "energy_rescale": ("FLOAT", {"default": 0.7, "min": 0.0, "max": 1.0, "step": 0.01,
@@ -195,8 +195,8 @@ class ZeResFDGuidance:
                                             "tooltip": "Apply zero-projection for this many early steps."}),
             },
             "optional": {
-                "positive": ("CONDITIONING",),
-                "negative": ("CONDITIONING",),
+                "positive": ("CONDITIONING", {"tooltip": "Optional positive conditioning passthrough socket for graph wiring compatibility."}),
+                "negative": ("CONDITIONING", {"tooltip": "Optional negative conditioning passthrough socket for graph wiring compatibility."}),
             },
         }
 
@@ -290,9 +290,11 @@ class STGGuidance:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
-                "skip_mode": (["attention", "residual"], {"default": "attention"}),
-                "stg_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.05}),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with Spatiotemporal Skip Guidance."}),
+                "skip_mode": (["attention", "residual"], {"default": "attention",
+                                                         "tooltip": "Component skipped in the weak STG pass (stored in options on Kijai fallback; native path skips self-attention)."}),
+                "stg_scale": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.05,
+                                        "tooltip": "Strength of steering away from the skipped-layer weak pass. Raising increases motion and prompt contrast; 0 disables STG."}),
                 "layer_indices": ("STRING", {"default": "8,9", "multiline": False,
                                              "tooltip": "Comma-separated transformer BLOCK indices whose "
                                                         "self-attention is skipped in the weak pass (Wan 2.x: "
@@ -372,12 +374,15 @@ class MoECrossFadeRouter:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
-                "switch_step": ("INT", {"default": 10, "min": 0, "max": 1000}),
-                "fade_window": ("INT", {"default": 3, "min": 1, "max": 50}),
-                "fade_curve": (["linear", "cubic"], {"default": "linear"}),
+                "model": ("MODEL", {"tooltip": "Primary (high-noise) diffusion model routed through the MoE cross-fade."}),
+                "switch_step": ("INT", {"default": 10, "min": 0, "max": 1000,
+                                        "tooltip": "Center sampling step around which predictions cross-fade from high-noise to low-noise."}),
+                "fade_window": ("INT", {"default": 3, "min": 1, "max": 50,
+                                        "tooltip": "Half-width in steps of the transition window around switch_step. Raising makes the cross-fade more gradual; lowering sharpens the switch."}),
+                "fade_curve": (["linear", "cubic"], {"default": "linear",
+                                                     "tooltip": "Interpolation curve for blending across the fade window: linear ramp or smooth cubic S-curve."}),
             },
-            "optional": {"model_low": ("MODEL",)},
+            "optional": {"model_low": ("MODEL", {"tooltip": "Optional low-noise expert model to cross-fade into; when omitted, smooths across consecutive steps of the single model."})},
         }
 
     RETURN_TYPES = ("MODEL",)
@@ -507,11 +512,13 @@ class T5AttentionAmplifier:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
-                "token_amplify_factor": ("FLOAT", {"default": 1.5, "min": 0.1, "max": 5.0, "step": 0.05}),
-                "suppress_stopwords": ("BOOLEAN", {"default": True}),
+                "model": ("MODEL", {"tooltip": "Diffusion model whose cross-attention keys are reweighted."}),
+                "token_amplify_factor": ("FLOAT", {"default": 1.5, "min": 0.1, "max": 5.0, "step": 0.05,
+                                                   "tooltip": "Multiplier for salient text tokens in cross-attention. Raising emphasizes key prompt words more strongly; lowering weakens amplification."}),
+                "suppress_stopwords": ("BOOLEAN", {"default": True,
+                                                   "tooltip": "Also apply a negative logit bias to low-salience tokens such as padding and stop-words."}),
             },
-            "optional": {"clip": ("CLIP",)},
+            "optional": {"clip": ("CLIP", {"tooltip": "Optional CLIP input socket for workflow wiring compatibility."})},
         }
 
     RETURN_TYPES = ("MODEL",)
@@ -561,11 +568,15 @@ class HighFreqLatentInjector:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
-                "start_step": ("INT", {"default": 15, "min": 0, "max": 1000}),
-                "end_step": ("INT", {"default": 1000, "min": 0, "max": 1000}),
-                "frequency_weight": ("FLOAT", {"default": 0.15, "min": 0.0, "max": 2.0, "step": 0.01}),
-                "blur_kernel_size": ("INT", {"default": 7, "min": 3, "max": 31, "step": 2}),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with late-step high-frequency latent injection."}),
+                "start_step": ("INT", {"default": 15, "min": 0, "max": 1000,
+                                       "tooltip": "First sampling step index where high-frequency conditional detail is injected."}),
+                "end_step": ("INT", {"default": 1000, "min": 0, "max": 1000,
+                                     "tooltip": "Last sampling step index (inclusive) where high-frequency detail is injected."}),
+                "frequency_weight": ("FLOAT", {"default": 0.15, "min": 0.0, "max": 2.0, "step": 0.01,
+                                               "tooltip": "Strength of the injected 3D Laplacian high-frequency residual. Raising sharpens texture detail; lowering softens or disables injection at 0."}),
+                "blur_kernel_size": ("INT", {"default": 7, "min": 3, "max": 31, "step": 2,
+                                             "tooltip": "Kernel size controlling the spatial blur sigma used to extract high frequencies. Raising injects broader texture bands; lowering isolates finer grain."}),
             },
         }
 
@@ -621,8 +632,9 @@ class RescaleCFG:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
-                "multiplier": ("FLOAT", {"default": 0.7, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with CFG standard-deviation rescaling."}),
+                "multiplier": ("FLOAT", {"default": 0.7, "min": 0.0, "max": 1.0, "step": 0.01,
+                                         "tooltip": "Blend factor toward the conditional std-matched prediction. Raising toward 1.0 prevents high-CFG overexposure more strongly; 0 leaves CFG unchanged."}),
             },
         }
 
@@ -673,7 +685,7 @@ class CFGZeroStar:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with CFG-Zero* guidance."}),
                 "zero_init_steps": ("INT", {"default": 1, "min": 0, "max": 100,
                                             "tooltip": "Number of first steps to zero-init."}),
             },
@@ -737,8 +749,9 @@ class TangentialDampingCFG:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "model": ("MODEL",),
-                "damping": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01}),
+                "model": ("MODEL", {"tooltip": "Diffusion model to patch with Tangential-Damping CFG."}),
+                "damping": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01,
+                                      "tooltip": "Fraction of the unconditional score's tangential component to remove. Raising toward 1.0 suppresses off-prompt artifacts more strongly; 0 disables damping."}),
             },
         }
 

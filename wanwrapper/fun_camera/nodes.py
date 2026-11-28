@@ -119,7 +119,7 @@ class WanVideoFunCameraEmbeds:
     @classmethod
     def INPUT_TYPES(s):
         return {"required": {
-            "poses": ("CAMERACTRL_POSES", ),
+            "poses": ("CAMERACTRL_POSES", {"tooltip": "CameraCtrl pose sequence containing intrinsics and extrinsics per frame converted into Plucker ray embeddings"}),
             "width": ("INT", {"default": 832, "min": 64, "max": 2048, "step": 8, "tooltip": "Width of the image to encode"}),
             "height": ("INT", {"default": 480, "min": 64, "max": 29048, "step": 8, "tooltip": "Height of the image to encode"}),
             "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01, "tooltip": "Strength of the camera motion"}),
