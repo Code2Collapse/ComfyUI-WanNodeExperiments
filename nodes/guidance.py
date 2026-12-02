@@ -471,8 +471,8 @@ class _AmplifyModifier:
     / stop-words). The boost is applied as an additive log-bias on the key
     columns, which is mathematically equivalent to scaling the attention weights.
 
-    TODO: exact noun/adjective vs stop-word tagging via the CLIP/T5 tokenizer for
-    token-accurate amplification (the salience proxy is a strong heuristic).
+    This is a heuristic: no tokenizer / part-of-speech tagging is used, so
+    "stop-words" means low-norm key tokens, not a word list.
     """
 
     def __init__(self, amplify, suppress_stopwords):
@@ -530,7 +530,8 @@ class T5AttentionAmplifier:
     OUTPUT_TOOLTIPS = ("Cloned MODEL patched to boost high-salience text cross-attention keys and optionally suppress stop-words; connect to a sampler.",)
     FUNCTION = "patch"
     CATEGORY = CATEGORY
-    DESCRIPTION = "Amplify important T5 tokens / suppress stop-words in cross-attention."
+    DESCRIPTION = ("Amplify salient T5 tokens / damp low-salience ones in cross-attention. "
+                   "Heuristic: salience = per-key vector norm (no tokenizer or word tagging).")
 
     def patch(self, model, token_amplify_factor, suppress_stopwords, clip=None):
         try:

@@ -45,10 +45,10 @@ class AnyFlowModelLoader:
     via ``transformer_options``; ``causal_mode`` enables FAR/streaming order.
 
     The distilled flow-map checkpoint is validated and its metadata is loaded if
-    a path is given. TODO: bind the distilled flow-map velocity field into the
-    forward pass (requires the AnyFlow-FAR distilled weights, e.g.
-    ``nvidia/AnyFlow-FAR-Wan2.1-14B``). Until then the schedule + NFE budget are
-    applied and the base model runs unchanged.
+    a path is given, but its weights are NOT bound into the forward pass: only
+    the schedule + NFE budget are applied and the base model runs unchanged
+    (follow-up: the AnyFlow-FAR distilled velocity field). This is logged and
+    recorded in the attached metadata (``weights_active=False``).
 
     Credits: Wan 2.2 wrapper foundations by Kijai & wuwukaka.
     """
@@ -59,7 +59,7 @@ class AnyFlowModelLoader:
             "required": {
                 "model": ("MODEL", {"tooltip": "Diffusion model to attach the AnyFlow NFE schedule to."}),
                 "flow_map_checkpoint": ("STRING", {"default": "", "multiline": False,
-                                                   "tooltip": "Path to distilled flow-map checkpoint (optional)."}),
+                                                   "tooltip": "Path to distilled flow-map checkpoint (optional). Validated and read only: its weights are NOT applied yet, only the NFE schedule is active."}),
                 "target_nfe": ("INT", {"default": 8, "min": 1, "max": 128,
                                        "tooltip": "Number of function evals; live-adjustable per queue."}),
                 "causal_mode": ("BOOLEAN", {"default": False,
@@ -87,10 +87,15 @@ class AnyFlowModelLoader:
                     sd = torch.load(ckpt, map_location="cpu", weights_only=True)
                     meta["checkpoint"] = ckpt
                     meta["num_tensors"] = len(sd) if hasattr(sd, "__len__") else 0
-                    log.info("[WanNodeExperiments] AnyFlow ckpt loaded: %s (%d tensors)",
+                    log.info("[WanNodeExperiments] AnyFlow ckpt read: %s (%d tensors)",
                              ckpt, meta["num_tensors"])
                 except Exception as exc:  # noqa: BLE001
                     log.warning("[WanNodeExperiments] AnyFlow ckpt unreadable (%s); using schedule only", exc)
+            meta["weights_active"] = False
+            if ckpt:
+                meta["info"] = ("AnyFlow: flow_map_checkpoint is set but its weights are NOT loaded "
+                                "into the model; only the NFE schedule is active.")
+                log.warning("[WanNodeExperiments] %s", meta["info"])
             compat.set_transformer_option(m, "wne_anyflow", meta)
             return (m,)
         except Exception as exc:  # noqa: BLE001

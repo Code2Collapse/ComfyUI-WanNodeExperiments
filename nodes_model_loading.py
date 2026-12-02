@@ -803,7 +803,7 @@ class WanVideoSetLoRAs:
                 continue
             lora_sd = load_torch_file(lora_path, safe_load=True)
             if "dwpose_embedding.0.weight" in lora_sd: #unianimate
-                raise NotImplementedError("Unianimate LoRA patching is not implemented in this node.")
+                raise NotImplementedError("WanVideoSetLoRAs cannot apply a UniAnimate LoRA. Connect it to the 'lora' input of WanVideo Model Loader instead (that path patches the UniAnimate pose embedding).")
             if "base_model.model.blocks.0.cross_attn.k.lora_A.weight" in lora_sd: # assume rs_lora
                 lora_sd = compensate_rs_lora_format(lora_sd)
 
@@ -816,7 +816,7 @@ class WanVideoSetLoRAs:
                 lora_sd = {k: v for k, v in lora_sd.items() if 'img' not in k}
 
             if "diffusion_model.patch_embedding.lora_A.weight" in lora_sd:
-                raise NotImplementedError("Control LoRA patching is not implemented in this node.")
+                raise NotImplementedError("WanVideoSetLoRAs cannot apply a Control LoRA (patch_embedding). Connect it to the 'lora' input of WanVideo Model Loader instead.")
 
             patcher = load_lora_for_models_mod(patcher, lora_sd, lora_strength)
 
@@ -1811,7 +1811,7 @@ class WanVideoModelLoader:
 
         if "fast" in quantization and not comfy_quant:
             if lora is not None and not merge_loras:
-                raise NotImplementedError("fp8_fast is not supported with unmerged LoRAs")
+                raise NotImplementedError("fp8_fast quantization is not supported with unmerged LoRAs. Set merge_loras=True in the LoRA select node, or pick a non-_fast quantization.")
             from .fp8_optimization import convert_fp8_linear
             convert_fp8_linear(transformer, base_dtype, params_to_keep, scale_weight_keys=scale_weights)
 

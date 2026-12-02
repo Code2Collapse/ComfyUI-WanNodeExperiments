@@ -230,7 +230,7 @@ class WanVideoSampler:
         elif len(patcher.patches) != 0: #handle patched linear layers (unmerged loras, fp8 scaled)
             log.info(f"Using {len(patcher.patches)} LoRA weight patches for WanVideo model")
             if not merge_loras and fp8_matmul:
-                raise NotImplementedError("FP8 matmul with unmerged LoRAs is not supported")
+                raise NotImplementedError("FP8 matmul (a *_fast quantization) with unmerged LoRAs is not supported. Set merge_loras=True in the LoRA select node, or reload the model with a non-_fast quantization.")
             if is_comfy_quant_state_dict(patcher.model["sd"]):
                 rebind_comfy_quant_metadata(transformer, patcher.model["sd"], dtype, device)
             set_lora_params(transformer, patcher.patches, state_dict=patcher.model["sd"], compute_dtype=dtype)

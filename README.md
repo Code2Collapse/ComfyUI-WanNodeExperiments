@@ -197,3 +197,11 @@ past the node edge: it shrinks to the panel and ends the text with "...". The fu
 Node panels from this pack were checked in both renderers, light and dark themes, two display scales and three zoom
 levels. Dim text, badges and chips now reach the WCAG contrast of 4.5:1, and the C2C colours apply wherever a panel is
 shown. Saved workflows are unchanged.
+
+## WanDirector fixes (2026-12-02)
+
+- Dragging a clip's left edge stops at the first frame of its source (it could expose time before the clip started); SCENE-track videos now respect their source length too.
+- The sidebar mute (eye) button is saved with the workflow and is one undo step.
+- A thin guide line shows where a dragged or resized clip snapped (hold Shift to drag without snapping).
+- Importing many audio files no longer runs out of browser audio contexts.
+- Honest descriptions: the token amplifier uses per-key vector norms (no word tagging), RefDecoder VAE Decode is a pixel-space fallback (no trained adapter), and an AnyFlow checkpoint path only activates the NFE schedule. fp8_fast / UniAnimate / Control LoRA errors now say exactly what to change.

@@ -27,6 +27,7 @@ import { app } from "/scripts/app.js";
 import { api } from "/scripts/api.js";
 import { C, reducedMotion } from './_c2c_theme.js';
 import { reportFailure } from './_c2c_report.js';
+import { wdClampLeftResize, wdClampRightLength, wdHasSourceTrim, wdSourceFrames } from './_wan_director_trim.js';
 const getRuntime = () => globalThis.__c2cRuntime;
 import {
     WD_DEFAULT_W,
@@ -224,9 +225,16 @@ function _uploadToast(file, why) {
 
 // Decode audio to peaks + duration. Returns {durFrames, peaks[]}.
 async function decodeAudioPeaks(blob, fps) {
+    // One short-lived context per import, always closed (Chromium caps live
+    // AudioContexts; the decoded AudioBuffer stays valid after close()).
     const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const buf = await blob.arrayBuffer();
-    const audio = await ac.decodeAudioData(buf);
+    let audio;
+    try {
+        const buf = await blob.arrayBuffer();
+        audio = await ac.decodeAudioData(buf);
+    } finally {
+        try { await ac.close?.(); } catch (e) { reportFailure("WanDirector.decodeAudioPeaks.close", e, "wan_director_timeline"); }
+    }
     const ch = audio.getChannelData(0);
     const peaks = new Array(WAVE_PEAKS).fill(0);
     const step = ch.length / WAVE_PEAKS;
@@ -556,6 +564,14 @@ class TimelineEditor {
         ph.className = "wd-dom-playhead";
         wrap.appendChild(ph);
         this.domPlayhead = ph;
+        // Snap guide — 1 px accent line shown only while a drag is snapped
+        // (above the DOM seg layers, like the DOM playhead). Inline hex from the
+        // C palette proxy, never var(--x).
+        const sg = document.createElement("div");
+        sg.className = "wd-snap-guide";
+        sg.style.cssText = "position:absolute;width:1px;pointer-events:none;display:none;z-index:6;";
+        wrap.appendChild(sg);
+        this.domSnapGuide = sg;
         root.appendChild(wrap);
         this.cvsWrap = wrap;
 
@@ -1489,7 +1505,7 @@ class TimelineEditor {
             if (opts.disabled) { b.disabled = true; if (opts.title) b.title = opts.title; }
             else b.addEventListener("pointerdown", (ev) => {
                 ev.preventDefault(); ev.stopPropagation(); this._dismissAddMenu();
-                try { fn(); } catch (err) { __c2cReport("wanDirector.addMenu", err); }
+                try { fn(); } catch (err) { reportFailure("wanDirector.addMenu", err, "wan_director_timeline"); }
             });
             menu.appendChild(b);
         };
@@ -1568,6 +1584,8 @@ class TimelineEditor {
             const cur = this._xToFrame(mx);
             const delta = cur - ds.startFrame;
             this._snapDisabled = !!e.shiftKey;
+            this._activeSnapFrame = null;
+            const snapAt = (raw, snapped) => { if (!this._snapDisabled && snapped !== raw) this._activeSnapFrame = snapped; };
             if (ds.edge === "mid") {
                 const raw = Math.max(0, ds.origStart + delta);
                 // Snap whichever end actually hits a target; when both do,
@@ -1581,26 +1599,29 @@ class TimelineEditor {
                 else if (sHit) v = byStart;
                 else if (eHit) v = byEnd;
                 seg.start = Math.max(0, v);
+                if (v === byStart && sHit) snapAt(raw, byStart);
+                else if (v === byEnd && eHit) snapAt(raw, byEnd + seg.length);
                 this._resolveCollisions(ds.segType, ds.idx);
             } else if (ds.edge === "right") {
                 const rawEnd = seg.start + Math.max(MIN_SEG_FRAMES, ds.origLength + delta);
-                seg.length = Math.max(MIN_SEG_FRAMES, this._snapFrame(rawEnd, seg) - seg.start);
-                if (ds.segType === "audio" && seg.audioDurationFrames) {
-                    seg.length = Math.min(seg.length, seg.audioDurationFrames - (seg.trimStart || 0));
-                } else if (ds.segType === "video" && seg.srcDurationFrames) {
-                    seg.length = Math.min(seg.length, seg.srcDurationFrames - (seg.trimStart || 0));
-                }
+                const snappedEnd = this._snapFrame(rawEnd, seg);
+                // Caps audio, CONTROL video AND SCENE video (seg.type==="video").
+                seg.length = wdClampRightLength(Math.max(MIN_SEG_FRAMES, snappedEnd - seg.start), seg, MIN_SEG_FRAMES);
+                if (seg.start + seg.length === snappedEnd) snapAt(rawEnd, snappedEnd);
                 this._resolveCollisions(ds.segType, ds.idx);
             } else if (ds.edge === "left") {
-                const newStart = Math.max(0, this._snapFrame(ds.origStart + delta, seg));
-                const trim = newStart - ds.origStart;
-                const newLen = ds.origLength - trim;
-                if (newLen >= MIN_SEG_FRAMES) {
-                    seg.start = newStart;
-                    seg.length = newLen;
-                    if (ds.segType === "audio" || ds.segType === "video") {
-                        seg.trimStart = Math.max(0, ds.origTrim + trim);
-                    }
+                const rawStart = ds.origStart + delta;
+                const wantStart = this._snapFrame(rawStart, seg);
+                const hasTrim = wdHasSourceTrim(ds.segType, seg);
+                const r = wdClampLeftResize({
+                    origStart: ds.origStart, origLength: ds.origLength, origTrim: ds.origTrim,
+                    wantStart, minLen: MIN_SEG_FRAMES, hasTrim, srcFrames: wdSourceFrames(seg),
+                });
+                if (r) {
+                    seg.start = r.start;
+                    seg.length = r.length;
+                    if (hasTrim) seg.trimStart = r.trimStart;
+                    if (r.start === wantStart) snapAt(rawStart, wantStart);
                 }
                 this._resolveCollisions(ds.segType, ds.idx);
             }
@@ -1612,6 +1633,7 @@ class TimelineEditor {
         if (this.dragState) {
             const ds = this.dragState;
             this.dragState = null;
+            if (this._activeSnapFrame != null) { this._activeSnapFrame = null; this._renderRaf(); }
             if (ds.type === "seg") this.commitChanges();
         }
     }
@@ -2082,6 +2104,18 @@ class TimelineEditor {
         this._syncSegLayerAuto();
         // Playhead — canvas line (under the DOM segs) + DOM line (above them).
         this._drawPlayhead(ctx, cssH);
+        if (this.domSnapGuide) {
+            const f = this._activeSnapFrame;
+            const gx = f != null ? this._frameToX(f) : -1;
+            const on = f != null && this.dragState && gx >= LANE_X0;
+            this.domSnapGuide.style.display = on ? "block" : "none";
+            if (on) {
+                this.domSnapGuide.style.left = Math.round(gx) + "px";
+                this.domSnapGuide.style.top = "0px";
+                this.domSnapGuide.style.height = TRACKS_CANVAS_H + "px";
+                this.domSnapGuide.style.background = C.accentSoft;
+            }
+        }
         if (this.domPlayhead) {
             const phx = this._frameToX(this.playhead);
             this.domPlayhead.style.left = phx + "px";
@@ -2186,6 +2220,9 @@ class TimelineEditor {
                 e.stopPropagation();
                 this.trackMuted[d.key] = !this.trackMuted[d.key];
                 if (d.key === "audio" && this.playing) { this._stopAudio(); if (!this.trackMuted.audio) this._startAudio(); }
+                // Persist (timeline_data.trackMuted) + one undo step, same as
+                // the canvas mute hit-test path.
+                this.commitChanges();
                 this._syncSidebar(); this.render();
             };
             const name = document.createElement("div");

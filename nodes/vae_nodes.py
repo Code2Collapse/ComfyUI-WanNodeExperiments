@@ -137,8 +137,8 @@ class RefDecoderVAEDecode:
     detail (3D Laplacian) and colour statistics onto every frame. ``dropout_rate``
     scales down the reference influence (the training-time regularizer).
 
-    TODO: load + run the trained RefDecoder cross-attention adapter at each
-    up-sampling stage for the full +PSNR gain.
+    No RefDecoder adapter weights are loaded or run: this node is the
+    pixel-space fallback only (paper +PSNR numbers do not apply).
 
     Credits: Wan 2.2 wrapper foundations by Kijai & wuwukaka.
     """
@@ -166,7 +166,9 @@ class RefDecoderVAEDecode:
     OUTPUT_TOOLTIPS = ("Decoded RGB IMAGE frames [N,H,W,3] with reference color statistics and Laplacian high-frequency detail transferred; connect to video save or postprocess nodes.",)
     FUNCTION = "decode"
     CATEGORY = CAT_VAE
-    DESCRIPTION = "Reference-conditioned decode: recover detail/colour from a reference frame."
+    DESCRIPTION = ("Reference-conditioned decode (pixel-space fallback): normal VAE decode, then "
+                   "3D-Laplacian detail + colour-statistics transfer from the reference. "
+                   "The trained RefDecoder adapter is not used.")
 
     def decode(self, samples, vae, reference_image, dropout_rate, detail_weight=0.25,
                color_match_method="reinhard"):
