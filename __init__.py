@@ -121,6 +121,36 @@ except Exception as _t5g_exc:  # noqa: BLE001
     except Exception:  # noqa: BLE001
         pass
 
+# ── WNE_FreqEnergyCFG: alias of CustomNodePacks' C2C_FreqEnergyCFG (L9.422). No hard dependency: reuse the
+# already-imported CNP module, else load its torch-only file from the sibling pack folder, else skip quietly.
+def _load_cnp_freq_energy_cfg():
+    import importlib.util as _ilu
+    import os as _os
+    import sys as _sys
+    for _name, _mod in list(_sys.modules.items()):
+        if _name.endswith("nodes.c2c_freq_energy_cfg") and hasattr(_mod, "C2C_FreqEnergyCFG"):
+            return _mod.C2C_FreqEnergyCFG
+    _here = _os.path.dirname(_os.path.abspath(__file__))
+    for _pack in ("ComfyUI-CustomNodePacks", "comfyui-customnodepacks"):
+        _path = _os.path.join(_os.path.dirname(_here), _pack, "nodes", "c2c_freq_energy_cfg.py")
+        if _os.path.isfile(_path):
+            _spec = _ilu.spec_from_file_location("wne_cnp_freq_energy_cfg", _path)
+            _m = _ilu.module_from_spec(_spec)
+            _spec.loader.exec_module(_m)
+            return _m.C2C_FreqEnergyCFG
+    return None
+
+
+try:
+    _fecfg = _load_cnp_freq_energy_cfg()
+    if _fecfg is not None and "WNE_FreqEnergyCFG" not in NODE_CLASS_MAPPINGS:
+        NODE_CLASS_MAPPINGS["WNE_FreqEnergyCFG"] = _fecfg
+        NODE_DISPLAY_NAME_MAPPINGS["WNE_FreqEnergyCFG"] = "Frequency-Energy CFG (experimental, WNE)"
+    elif _fecfg is None:
+        log.info("[WanNodeExperiments] ComfyUI-CustomNodePacks not found: WNE_FreqEnergyCFG not registered.")
+except Exception as _fecfg_exc:  # noqa: BLE001 - optional alias must never break the pack
+    log.warning("[WanNodeExperiments] WNE_FreqEnergyCFG alias not registered: %s", _fecfg_exc)
+
 # ── Vendored Kijai ComfyUI-WanVideoWrapper (Apache-2.0; LICENSE kept in wanwrapper/) ──
 # Direct copy of his full node suite so this pack is self-contained (ships to the
 # Linux box without a separate install). Registered under a "WNE_" prefix so it can
