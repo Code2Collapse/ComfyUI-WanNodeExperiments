@@ -46,5 +46,8 @@ is PORTED FROM ComfyUI-WanVideoWrapper (Kijai, Apache-2.0)
 wanvideo/modules/model.py WanSelfAttention.normalized_attention_guidance (commit
 a7439db3); maths cross-checked against the official NAG repo
 (ChenDarYen/Normalized-Attention-Guidance, MIT). No KJNodes (GPL-3.0) code used.
+FETA / Enhance-A-Video (2502.07508): nodes/wan_director/features/_local_feta.py enhance_scores is
+PORTED FROM NUS-HPC-AI-Lab/Enhance-A-Video (Apache-2.0, Copyright VideoSys) enhance_a_video/enhance.py
+enhance_score + models/wan.py (maths only, rewritten per batch row); hooked into core Wan self-attention.
 PAG (2403.17377): implemented as the identity-attention weak pass of the STG
 installer (nodes/guidance.py install_stg); no third-party code.

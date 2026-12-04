@@ -131,7 +131,7 @@ def probe() -> dict[str, str]:
     out["magcache"]  = "kijai" if _has("nodes",          "WanVideoMagCache"       ) else "local"
     out["easycache"] = "kijai" if _has("nodes",          "WanVideoEasyCache"      ) else "local"
     out["slg"]       = "kijai" if _has("nodes",          "WanVideoSLG"            ) else "local"
-    out["feta"]      = "kijai" if _has("nodes",          "WanVideoFETA"           ) else "local"
+    out["feta"]      = "local"  # L7.133: Kijai has no "WanVideoFETA" (his is WanVideoEnhanceAVideo); native = _local_feta
     out["riflex"]    = "kijai" if _has("nodes",          "WanVideoRIFLEx"         ) else "local"
     out["uni3c"]     = "kijai" if _has("nodes",          "WanVideoUni3CController") else "local"
     out["context_windows"] = "kijai" if _has("nodes",    "WanVideoContextWindows" ) else "local"
@@ -302,7 +302,8 @@ def apply_feta(
     freq_center:    float = 0.20,
     freq_bandwidth: float = 0.15,
 ) -> torch.Tensor:
-    """Apply FETA frequency-domain bias to attention logits."""
+    """LEGACY pure op (pre-L7.133 FFT bias on a (..., T, T) tensor), kept for importers. Not Enhance-A-Video;
+    the director installs FETA with features._local_feta.apply_feta_native."""
     LAST_BACKEND["feta"] = probe().get("feta", "local")
     return feta_attention_bias(
         attn_logits,

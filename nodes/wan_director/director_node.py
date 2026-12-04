@@ -957,7 +957,7 @@ class WanDirectorC2C:
         "Control mask passthrough (MASK) for Wan Fun Inpaint. None if not connected.",
         "JSON: per-segment guide_strength values for downstream guide applier nodes.",
         "JSON: quality recipe config (SLG, FETA, RIFLEx, cache, FreeInit, phase-shift) for downstream sampler.",
-        "Wan 2.2 low-noise expert (optional `model_low_noise` input) with the same NAG / PAG / SLG guidance "
+        "Wan 2.2 low-noise expert (optional `model_low_noise` input) with the same NAG / PAG / SLG / FETA guidance "
         "patches as `model`. None when that input is not connected.",
     )
 
@@ -983,6 +983,7 @@ class WanDirectorC2C:
     # workflows keep their widget positions; absent -> the defaults below (= the previous hard-coded values).
     _ADVANCED_OPTIONAL_KEYS = (
         "nag_tau", "nag_alpha", "self_guidance_start_percent", "self_guidance_end_percent",
+        "feta_start_percent", "feta_end_percent",          # L7.133
     )
 
     @classmethod
@@ -1266,6 +1267,15 @@ class WanDirectorC2C:
                     "tooltip": "PAG / SLG end, as a fraction of denoising. With few-step / lightning LoRAs a "
                                "short early window (e.g. 0.0-0.5) and a low scale avoid over-sharpening.",
                 }),
+                # ── L7.133 appended: FETA (Enhance-A-Video) window ──
+                "feta_start_percent": ("FLOAT", {
+                    "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01,
+                    "tooltip": "FETA (Enhance-A-Video) start, as a fraction of denoising. No extra model pass.",
+                }),
+                "feta_end_percent": ("FLOAT", {
+                    "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01,
+                    "tooltip": "FETA (Enhance-A-Video) end, as a fraction of denoising.",
+                }),
 
                 "clip":             ("CLIP",  {"tooltip": "Text encoder paired with the Wan model (UMT5 for 2.x). Required when backend='native'."}),
                 "vae":              ("VAE",   {"tooltip": "Wan VAE. If connected, the Director encodes reference images for i2v and forces fp32 when vae_fp32_decode=True."}),
@@ -1294,7 +1304,7 @@ class WanDirectorC2C:
                        "Leave unconnected to use clean defaults."})
         # L7.14: appended LAST so existing socket order is unchanged.
         types["optional"]["model_low_noise"] = ("MODEL", {
-            "tooltip": "Optional: the Wan 2.2 low-noise expert. NAG / PAG / SLG are applied to it too; take it "
+            "tooltip": "Optional: the Wan 2.2 low-noise expert. NAG / PAG / SLG / FETA are applied to it too; take it "
                        "from the `model_low_noise` output (other patches stay on `model` only)."})
         for _k in cls._ADVANCED_KEYS:
             types["required"].pop(_k, None)
@@ -1347,7 +1357,7 @@ class WanDirectorC2C:
                 wan_model=None, wan_t5=None, t5gemma=None, extra_args=None,
                 nag_tau=2.5, nag_alpha=0.25,
                 self_guidance_start_percent=0.0, self_guidance_end_percent=1.0,
-                model_low_noise=None):
+                model_low_noise=None, feta_start_percent=0.0, feta_end_percent=1.0):
 
         # ── Advanced quality stack arrives from the WanDirectorExtraArgs node ──
         # When 'extra_args' is connected, its values override the signature
@@ -1387,6 +1397,8 @@ class WanDirectorC2C:
             nag_alpha = _ea.get("nag_alpha", nag_alpha)
             self_guidance_start_percent = _ea.get("self_guidance_start_percent", self_guidance_start_percent)
             self_guidance_end_percent = _ea.get("self_guidance_end_percent", self_guidance_end_percent)
+            feta_start_percent = _ea.get("feta_start_percent", feta_start_percent)
+            feta_end_percent = _ea.get("feta_end_percent", feta_end_percent)
 
         # Per-backend input validation — clearer than ComfyUI's generic
         # "Required input is missing" because the user genuinely doesn't
@@ -1744,18 +1756,16 @@ class WanDirectorC2C:
                     warnings.append(f"SLG installed on {'+'.join(done)} (blocks={_slg_layers}, scale={slg_scale:.2f}, "
                                     f"window={_sg_win[0]:.2f}-{_sg_win[1]:.2f}; +1 model pass per guided step).")
 
-            # 6. FETA (Frequency-Enhanced Temporal Attention)
+            # 6. FETA = Enhance-A-Video (arXiv:2502.07508) on every block's self-attention, both experts (L7.133)
             if enable_feta and feta_scale > 0 and out_model_native is not None:
-                try:
-                    from .features._local_feta import apply_feta
-                    out_model_native = _clone_model_once(out_model_native, model)
-                    out_model_native = apply_feta(
-                        out_model_native, feta_scale=float(feta_scale),
-                    )
-                    warnings.append(f"FETA active (scale={feta_scale:.2f}).")
-                except Exception as exc:
-                    warnings.append(f"FETA failed ({exc}); config emitted in quality_recipe.")
-                    log.warning("FETA apply failed: %s", exc)
+                from .features._local_feta import apply_feta_native
+                _fw = (float(feta_start_percent), float(feta_end_percent))
+                done = _guided("FETA", lambda mdl: apply_feta_native(mdl, float(feta_scale), *_fw))
+                if done:
+                    nb = guidance_status["feta"]["model" if "model" in done else done[0]]["blocks"]
+                    warnings.append(f"FETA installed on {'+'.join(done)} ({nb} self-attention blocks, "
+                                    f"weight={float(feta_scale):.2f}, window={_fw[0]:.2f}-{_fw[1]:.2f}; "
+                                    "no extra model pass).")
 
             # 7. PromptRelay (internal — on by default, driven by the timeline)
             relay_cond = None
@@ -1865,7 +1875,10 @@ class WanDirectorC2C:
                 "start_pct": float(self_guidance_start_percent),
                 "end_pct": float(self_guidance_end_percent),
             },
-            "feta": {"enabled": bool(enable_feta), "scale": float(feta_scale), "freq_center": 0.20, "freq_bandwidth": 0.15},
+            # L7.133: freq_center / freq_bandwidth kept for old readers only (unused; FETA = Enhance-A-Video)
+            "feta": {"enabled": bool(enable_feta), "scale": float(feta_scale), "freq_center": 0.20, "freq_bandwidth": 0.15,
+                     "method": "enhance-a-video", "start_pct": float(feta_start_percent),
+                     "end_pct": float(feta_end_percent)},
             "riflex": {"enabled": bool(enable_riflex), "k": int(riflex_k), "source_len": 81, "target_len": int(duration_frames)},
             "cache": {"type": str(cache_type), "threshold": float(cache_threshold), "max_skips": 5},
             "freeinit": {"enabled": False, "filter_type": "butterworth", "d_s": 1.0, "d_t": 1.0},

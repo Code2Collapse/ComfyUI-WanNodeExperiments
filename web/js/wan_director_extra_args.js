@@ -23,6 +23,8 @@ const GATES = {
     slg_layers:                  (v) => !!v.enable_slg,
     slg_scale:                   (v) => !!v.enable_slg,
     feta_scale:                  (v) => !!v.enable_feta,
+    feta_start_percent:          (v) => !!v.enable_feta,     // L7.133
+    feta_end_percent:            (v) => !!v.enable_feta,
     riflex_k:                    (v) => !!v.enable_riflex,
     // EverAnimate block: its params matter only when a real stage is chosen
     everanimate_num_chunks:      (v) => !/^(off|none|disabled)$/i.test(String(v.everanimate_stage ?? "")),
