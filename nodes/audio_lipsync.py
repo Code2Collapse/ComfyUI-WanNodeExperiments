@@ -295,6 +295,12 @@ class WNE_InfiniteTalkV2V:
         _progress(unique_id, "generate", 0.35, "InfiniteTalk sampling (delegated)")
         frames = self._delegate_generation(images, mask, multitalk_embeds,
                                            wan_model, vae, fps, unique_id)
+        # L7.16: the vendored loop's length follows the audio (and pads its last window), its size the /16 resize -
+        # keep the face mask frame-for-frame and pixel-for-pixel with the returned frames.
+        mask = mask[: frames.shape[0]]
+        if tuple(mask.shape[-2:]) != tuple(frames.shape[1:3]):
+            mask = torch.nn.functional.interpolate(mask.unsqueeze(1).float(), size=tuple(frames.shape[1:3]),
+                                                   mode="bilinear", align_corners=False).squeeze(1)
         _progress(unique_id, "done", 1.0, "lip-sync complete")
         return (frames, mask)
 
@@ -337,7 +343,7 @@ class WNE_InfiniteTalkV2V:
         """Run the vendored MultiTalk I2V/V2V path programmatically."""
         from ..wanwrapper.multitalk.nodes import WanVideoImageToVideoMultiTalk
         from ..wanwrapper.nodes_sampler import WanVideoSampler
-        from ..wanwrapper.nodes import WanVideoDecode
+        from ..wanwrapper.nodes import WanVideoDecode, WanVideoEncode
         B, H, W, _ = images.shape
         if B < 5:
             raise RuntimeError(f"WNE_InfiniteTalkV2V: the clip has {B} frames; InfiniteTalk needs at least 5 frames.")
@@ -345,26 +351,37 @@ class WNE_InfiniteTalkV2V:
         # window: 25 for the usual 81-frame window, half the window for short clips (26 frames used to divide by 0)
         window = ((min(81, B) - 1) // 4) * 4 + 1
         motion = min(25, (window - 1) // 2)
+        # L7.16: the vendored infinitetalk loop takes reference frame k (of start_image) for window k, and window k
+        # starts at source frame k * (window - motion) (its audio index advances by window - motion). Passing every
+        # frame made window 2 use source frame 2; pass the frame each window starts on.
+        stride = max(1, window - motion)
         try:
             embed_node = WanVideoImageToVideoMultiTalk()
-            # V2V: the WHOLE source clip goes to start_image (the vendored node resizes every frame and the
-            # infinitetalk loop drives each window from its source frames); images[:1] made it I2V from frame 0.
             image_embeds = embed_node.process(
                 vae=vae, width=W - W % 16, height=H - H % 16, frame_window_size=min(81, B),
-                motion_frame=motion, force_offload=True, colormatch="disabled", start_image=images,
+                motion_frame=motion, force_offload=True, colormatch="disabled", start_image=images[::stride],
                 tiled_vae=False, mode="infinitetalk")[0]
+            # L7.16: V2V = the source video's latents go to the sampler (Kijai's official V2V InfiniteTalk example:
+            # WanVideoEncode -> sampler `samples`, start_step 2 of 4, add_noise_to_samples). Without them the
+            # source was only used as reference images (per-window I2V, source motion lost).
+            _progress(node_id, "generate", 0.40, "encoding source video")
+            source = WanVideoEncode().encode(vae=vae, image=images, enable_vae_tiling=False, tile_x=272,
+                                             tile_y=272, tile_stride_x=144, tile_stride_y=128)[0]
             _progress(node_id, "generate", 0.45, "sampling")
             sampler = WanVideoSampler()
             # multitalk_embeds belong to the SAMPLER (nodes_sampler.py signature); riflex_freq_index is required.
+            # flowmatch_distill is a fixed 4-step schedule: steps=6 raised "This scheduler is only for 4 steps"
+            # on every run (L7.16).
             samples = sampler.process(
-                model=wan_model, image_embeds=image_embeds, shift=7.0, steps=6, cfg=1.0,
+                model=wan_model, image_embeds=image_embeds, shift=7.0, steps=4, cfg=1.0,
                 seed=0, scheduler="flowmatch_distill", riflex_freq_index=0, force_offload=True,
-                multitalk_embeds=multitalk_embeds)[0]
+                multitalk_embeds=multitalk_embeds, samples=source, start_step=2,
+                add_noise_to_samples=True)[0]
             _progress(node_id, "decode", 0.9, "VAE decode")
             frames = WanVideoDecode().decode(vae=vae, samples=samples, enable_vae_tiling=False,
                                              tile_x=272, tile_y=272, tile_stride_x=144,
                                              tile_stride_y=128)[0]
-            return frames
+            return frames[:B]  # the last window is padded past the source length
         except TypeError as exc:
             raise RuntimeError(
                 "WNE_InfiniteTalkV2V: the vendored MultiTalk pipeline signature changed "

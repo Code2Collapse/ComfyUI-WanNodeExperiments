@@ -158,6 +158,10 @@ class WNE_FlowTemporalConsistency:
             flow = _build_flow(x, model_size, int(iterations), dev)
         bwd = flow["bwd"].to(dev)                 # bwd[i] = F_{i+1 -> i}
         occ = flow["occ_bwd"].to(dev) if (occlusion_gate and flow.get("occ_bwd") is not None) else None
+        if occ is not None and tuple(occ.shape[-2:]) != (H, W):
+            # L7.16: a WAN_FLOW computed at another resolution crashed here (size mismatch); flow_warp rescales
+            # the flow itself, the occlusion mask is resized nearest so it stays {0,1}
+            occ = torch.nn.functional.interpolate(occ, size=(H, W), mode="nearest")
 
         xb = x.permute(0, 3, 1, 2)                # [T,3,H,W]
         out = [xb[0]]

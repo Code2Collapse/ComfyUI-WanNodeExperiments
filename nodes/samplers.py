@@ -249,10 +249,14 @@ class _DecayModifier:
     ``decay_factor``; on the native path token distance is the best-effort proxy).
     """
 
-    def __init__(self, decay_factor, window_tokens, first_frame_override):
+    def __init__(self, decay_factor, window_tokens, first_frame_override, tokens_per_frame=None, window_frames=None):
         self.log_decay = math.log(max(float(decay_factor), 1e-4))
         self.window = max(1, int(window_tokens))
         self.first_override = first_frame_override
+        # L7.16 frame mode: distance in LATENT FRAMES (token index // tokens_per_frame), as UltraViCo defines the
+        # training window. Token mode (tokens_per_frame None) is the legacy proxy, unchanged.
+        self.tpf = int(tokens_per_frame) if tokens_per_frame else None
+        self.window_frames = max(1, int(window_frames)) if window_frames else None
 
     def skip(self, layer_idx):
         return False
@@ -271,6 +275,18 @@ class _DecayModifier:
         if q_len != k_len:
             return None  # only self-attention
         device = q.device
+        if self.tpf is not None and self.window_frames is not None:
+            if k_len % self.tpf:
+                return None  # not the video self-attention (token count is not whole latent frames)
+            fi = (torch.arange(r0, r1, device=device) // self.tpf).view(-1, 1)
+            fj = (torch.arange(k_len, device=device) // self.tpf).view(1, -1)
+            bias = torch.zeros(r1 - r0, k_len, device=device, dtype=q.dtype)
+            bias[(fi - fj).abs() > self.window_frames] = self.log_decay
+            if self.first_override is not None and self.first_override < 0:
+                fo = math.log(max(abs(self.first_override), 1e-4))
+                pair = ((fi == 0) & (fj > self.window_frames)) | ((fj == 0) & (fi > self.window_frames))
+                bias[pair] = fo
+            return bias
         i = torch.arange(r0, r1, device=device).view(-1, 1)
         j = torch.arange(k_len, device=device).view(1, -1)
         dist = (i - j).abs()
@@ -305,11 +321,20 @@ class UltraViCoAttentionDecay:
                 "decay_factor": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01,
                                            "tooltip": "Attention weight multiplier for tokens beyond the training window. Raising toward 1.0 weakens decay; lowering suppresses distant tokens more strongly."}),
                 "training_window": ("INT", {"default": 81, "min": 1, "max": 100000,
-                                            "tooltip": "Training window (tokens on native path / frames on Kijai)."}),
+                                            "tooltip": "Training window: pixel frames (window_unit = frames, and always on Kijai) "
+                                                       "or tokens (window_unit = tokens, legacy native proxy)."}),
                 "first_frame_decay_override": ("FLOAT", {"default": 0.0, "min": -1.0, "max": 0.0, "step": 0.01,
                                                         "tooltip": "Stronger (negative) decay for first-frame pairs; 0 = off."}),
                 "riflex_freq_index": ("INT", {"default": 0, "min": 0, "max": 16,
                                               "tooltip": "RIFLEx RoPE frequency index (0 = off)."}),
+            },
+            "optional": {
+                # L7.16: appended last. Token distance decayed 99.65 % of the attention pairs of an 81-frame 480p clip
+                # that is INSIDE the training window; frames is the UltraViCo definition.
+                "window_unit": (["frames", "tokens"], {"default": "frames",
+                                "tooltip": "frames = training_window counts pixel frames, converted to Wan latent frames "
+                                           "((n-1)//4+1) with the tokens per latent frame read from the model input; "
+                                           "tokens = legacy token-distance proxy on the native path."}),
             },
         }
 
@@ -320,7 +345,8 @@ class UltraViCoAttentionDecay:
     CATEGORY = CAT_LONG
     DESCRIPTION = "UltraViCo logit decay + RIFLEx RoPE for long-video extrapolation."
 
-    def patch(self, model, decay_factor, training_window, first_frame_decay_override, riflex_freq_index):
+    def patch(self, model, decay_factor, training_window, first_frame_decay_override, riflex_freq_index,
+              window_unit="frames"):
         try:
             m = compat.clone_model(model)
             # Kijai-native knobs (real on the WANVIDEOMODEL path).
@@ -332,9 +358,16 @@ class UltraViCoAttentionDecay:
 
             override = first_frame_decay_override if first_frame_decay_override < 0 else None
             modifier = _DecayModifier(decay_factor, training_window, override)
+            window_frames = (max(1, int(training_window)) - 1) // 4 + 1   # Wan VAE: 4n+1 pixel -> n+1 latent frames
 
             def unet_wrapper(apply_model, args):
-                with compat.attention_modifier(modifier):
+                mod = modifier
+                x = args.get("input")
+                if window_unit != "tokens" and torch.is_tensor(x) and x.dim() == 5:
+                    tpf = math.ceil(x.shape[-2] / 2) * math.ceil(x.shape[-1] / 2)   # Wan patch_size (1, 2, 2)
+                    mod = _DecayModifier(decay_factor, training_window, override,
+                                         tokens_per_frame=tpf, window_frames=window_frames)
+                with compat.attention_modifier(mod):
                     return apply_model(args["input"], args["timestep"], **args["c"])
 
             compat.set_unet_wrapper(m, unet_wrapper)
@@ -344,7 +377,8 @@ class UltraViCoAttentionDecay:
 
     @classmethod
     def IS_CHANGED(cls, decay_factor, training_window, first_frame_decay_override, riflex_freq_index, **kw):
-        return f"ultravico-{decay_factor}-{training_window}-{first_frame_decay_override}-{riflex_freq_index}"
+        return (f"ultravico-{decay_factor}-{training_window}-{first_frame_decay_override}-{riflex_freq_index}"
+                f"-{kw.get('window_unit', 'frames')}")
 
 
 # --------------------------------------------------------------------------- #
@@ -544,10 +578,13 @@ class FreeInitNoise:
 # C4 — MotionMax flow-guided noise scheduling
 # --------------------------------------------------------------------------- #
 def _compute_flow_raft(frames):
-    """Optical flow between consecutive frames via torchvision RAFT (small).
+    """BACKWARD optical flow between consecutive frames via torchvision RAFT (small).
 
-    ``frames`` is [T,3,H,W] in 0..1. Returns flow [T-1,2,H,W]. Falls back to
-    Farneback (opencv) then to zero-flow with a warning.
+    ``frames`` is [T,3,H,W] in 0..1. Returns flow [T-1,2,H,W] where flow[i] = F_{i+1 -> i}, i.e. frame i+1 at x
+    matches frame i at x + flow[i]; so ``_warp(frame_i, flow[i])`` moves frame i's content into frame i+1's geometry.
+    (L7.16: it returned the FORWARD flow, which warped the previous frame the wrong way - measured on a +3 px/frame
+    shift the warped frame was 0.223 off the target, worse than not warping at all, 0.115.)
+    Falls back to Farneback (opencv) then to zero-flow with a warning.
     """
     try:
         from torchvision.models.optical_flow import raft_small, Raft_Small_Weights
@@ -560,7 +597,7 @@ def _compute_flow_raft(frames):
         flows = []
         with torch.no_grad():
             for i in range(f.shape[0] - 1):
-                out = model(f[i:i + 1], f[i + 1:i + 2])[-1]
+                out = model(f[i + 1:i + 2], f[i:i + 1])[-1]
                 flows.append(out[0])
         return torch.stack(flows, 0)
     except Exception as exc:  # noqa: BLE001
@@ -571,7 +608,7 @@ def _compute_flow_raft(frames):
         gray = (frames.mean(1).clamp(0, 1).cpu().numpy() * 255).astype("uint8")  # [T,H,W]
         flows = []
         for i in range(gray.shape[0] - 1):
-            fl = cv2.calcOpticalFlowFarneback(gray[i], gray[i + 1], None, 0.5, 3, 15, 3, 5, 1.2, 0)
+            fl = cv2.calcOpticalFlowFarneback(gray[i + 1], gray[i], None, 0.5, 3, 15, 3, 5, 1.2, 0)
             flows.append(torch.from_numpy(fl).permute(2, 0, 1).float())
         return torch.stack(flows, 0).to(frames.device)
     except Exception as exc:  # noqa: BLE001

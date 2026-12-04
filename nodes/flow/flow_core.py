@@ -147,7 +147,12 @@ def flow_warp(
     assert x.ndim == 4 and flow.ndim == 4, "x [N,C,H,W], flow [N,2,H,W]"
     n, c, h, w = x.shape
     if flow.shape[0] != n or flow.shape[-2:] != (h, w):
-        flow = F.interpolate(flow, size=(h, w), mode="bilinear", align_corners=False)
+        fh, fw = flow.shape[-2:]
+        if (fh, fw) != (h, w):
+            # L7.16: displacements are in PIXELS of the flow grid - rescale them with the grid (a 2x flow
+            # interpolated without this moved content twice as far: warp error 0.116 vs 0.000)
+            flow = F.interpolate(flow, size=(h, w), mode="bilinear", align_corners=False)
+            flow = torch.cat((flow[:, :1] * (w / fw), flow[:, 1:2] * (h / fh)), dim=1)
         flow = flow.expand(n, -1, -1, -1) if flow.shape[0] == 1 else flow
     grid = _base_grid(n, h, w, x.device, x.dtype)         # [N,H,W,2] (x,y) pixels
     disp = flow.permute(0, 2, 3, 1).to(x.dtype)           # [N,H,W,2]
