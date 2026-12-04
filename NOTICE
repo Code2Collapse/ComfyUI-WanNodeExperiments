@@ -41,3 +41,10 @@ APG (2410.02416) · ZeResFDG / CADE 2.5 (2510.12954) · STG (2411.18664) ·
 FreeInit (2312.07537) · AnyFlow (2605.13724, NVlabs) · UltraViCo (2511.20123) ·
 FreeLOC (2603.25209, Westlake-AGI-Lab) · RefDecoder (2605.15196) ·
 WF-VAE (2411.17459) · RIFLEx (2502.15894) · TeaCache / MagCache.
+NAG (2505.21179): nodes/wan_director/features/_local_nag.py apply_nag_to_attn_output
+is PORTED FROM ComfyUI-WanVideoWrapper (Kijai, Apache-2.0)
+wanvideo/modules/model.py WanSelfAttention.normalized_attention_guidance (commit
+a7439db3); maths cross-checked against the official NAG repo
+(ChenDarYen/Normalized-Attention-Guidance, MIT). No KJNodes (GPL-3.0) code used.
+PAG (2403.17377): implemented as the identity-attention weak pass of the STG
+installer (nodes/guidance.py install_stg); no third-party code.

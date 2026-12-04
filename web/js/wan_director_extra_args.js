@@ -13,6 +13,11 @@ const GATES = {
     structure_prompt:            (v) => !!v.enable_multi_clip,
     detail_prompt:               (v) => !!v.enable_multi_clip,
     nag_scale:                   (v) => !!v.enable_nag,
+    nag_tau:                     (v) => !!v.enable_nag,
+    nag_alpha:                   (v) => !!v.enable_nag,
+    // L7.14: the PAG / SLG window matters only when one of them is on
+    self_guidance_start_percent: (v) => !!v.enable_slg || Number(v.pag_scale ?? 0) > 0,
+    self_guidance_end_percent:   (v) => !!v.enable_slg || Number(v.pag_scale ?? 0) > 0,
     asymflow_shift:              (v) => !!v.enable_asymflow,
     cache_threshold:             (v) => String(v.cache_type ?? "none") !== "none",
     slg_layers:                  (v) => !!v.enable_slg,
@@ -28,7 +33,7 @@ const GATES = {
 
 const TRIGGERS = ["enable_prompt_relay", "enable_dynamic_cfg", "enable_phase_shift",
     "enable_multi_clip", "enable_nag", "enable_asymflow", "cache_type",
-    "enable_slg", "enable_feta", "enable_riflex", "everanimate_stage"];
+    "enable_slg", "enable_feta", "enable_riflex", "everanimate_stage", "pag_scale"];
 
 function setHidden(w, hidden) {
     if (!w) return;

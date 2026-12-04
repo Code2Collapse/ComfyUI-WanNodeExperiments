@@ -12,7 +12,10 @@ ComfyUI's native ``ModelPatcher`` hooks (``set_model_sampler_post_cfg_function``
 falls back gracefully on Kijai's ``WANVIDEOMODEL``.
 
 Algorithm sources (cross-checked against public code):
-  * APG      — Sadat et al. 2410.02416, mirrors comfy_extras/nodes_apg.py math.
+  * APG      — Sadat et al. 2410.02416 (maths from the paper). Licence check L7.14 (2026-12-04): compared with
+               GPL-3.0 comfy_extras/nodes_apg.py - no code was copied (different hook: post-CFG vs pre-CFG,
+               different state handling, reduction dims, clamp form and parameter semantics); only the
+               paper's equations are shared, so no clean-room rewrite was needed.
   * ZeResFDG — Rychkovskiy 2510.12954 (FDG + energy rescale + zero-projection).
   * STG      — Hyung et al. 2411.18664, junhahyung/STGuidance (skip ST layers).
 """
@@ -275,6 +278,55 @@ class _SkipModifier:
         return None
 
 
+def _sigma_window(m, start_percent, end_percent):
+    """(sigma_start, sigma_end) for a start/end percent window, via core's ``model_sampling.percent_to_sigma``
+    (core 0.39 comfy/model_sampling.py; there is no ``percent_through_sigma``). None = no window (0..1 or no
+    model_sampling on this model)."""
+    start, end = float(start_percent), float(end_percent)
+    if start <= 0.0 and end >= 1.0:
+        return None
+    try:
+        ms = m.get_model_object("model_sampling")
+        return float(ms.percent_to_sigma(start)), float(ms.percent_to_sigma(end))
+    except Exception:  # noqa: BLE001
+        log.warning("[WanNodeExperiments] STG: model has no model_sampling; the start/end window is ignored")
+        return None
+
+
+def install_stg(m, skip_set, stg_scale, start_percent=0.0, end_percent=1.0, stats=None):
+    """Install the STG weak-pass unet wrapper on ``m`` (already cloned). Shared by WNE_STGGuidance and the
+    WanDirector PAG / SLG toggles (L7.14 B2/B3), so there is ONE implementation.
+
+    Weak pass = the same forward with the SELF-attention of ``skip_set`` blocks replaced by the value passthrough
+    (identity attention map, which is also PAG's perturbation, arXiv:2403.17377). out + s * (out - weak).
+    Runs at cfg = 1 too (+1 model evaluation per guided step). ``stats["calls"]`` counts guided evaluations.
+    Returns True when the native hook was installed, False on Kijai's WANVIDEOMODEL (caller maps a fallback).
+    """
+    skip_set = set(skip_set)
+    window = _sigma_window(m, start_percent, end_percent)
+
+    def unet_wrapper(apply_model, args):
+        x = args["input"]
+        t = args["timestep"]
+        c = args["c"]
+        out = apply_model(x, t, **c)
+        if stg_scale == 0 or not skip_set:
+            return out
+        if window is not None:
+            s = float(t.flatten()[0]) if torch.is_tensor(t) else float(t)
+            if not (window[1] <= s <= window[0]):
+                return out
+        with compat.attention_modifier(_SkipModifier(skip_set)) as active:
+            if not active:
+                return out
+            weak = apply_model(x, t, **c)
+        if stats is not None:
+            stats["calls"] = stats.get("calls", 0) + 1
+        return out + stg_scale * (out - weak)
+
+    return compat.set_unet_wrapper(m, unet_wrapper)
+
+
 class STGGuidance:
     """A7. Spatiotemporal Skip Guidance (Hyung et al., arXiv:2411.18664).
 
@@ -304,6 +356,16 @@ class STGGuidance:
                                                         "skipped. On ComfyUI versions that do not report block "
                                                         "numbers, the numbers count attention calls instead."}),
             },
+            # L7.14: appended (optional) so saved workflows keep their widget layout; defaults = the old behaviour.
+            "optional": {
+                "start_percent": ("FLOAT", {"default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01,
+                                            "tooltip": "Fraction of denoising where STG starts (0 = first step). "
+                                                       "Each guided step costs one extra model pass."}),
+                "end_percent": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01,
+                                          "tooltip": "Fraction of denoising where STG stops (1 = last step). With "
+                                                     "few-step / lightning LoRAs keep the window short and the scale "
+                                                     "low to avoid over-sharpening."}),
+            },
         }
 
     RETURN_TYPES = ("MODEL",)
@@ -321,25 +383,12 @@ class STGGuidance:
                 out.add(int(tok))
         return out
 
-    def patch(self, model, skip_mode, stg_scale, layer_indices):
+    def patch(self, model, skip_mode, stg_scale, layer_indices, start_percent=0.0, end_percent=1.0):
         try:
             m = compat.clone_model(model)
             skip_set = self._parse_indices(layer_indices)
 
-            def unet_wrapper(apply_model, args):
-                x = args["input"]
-                t = args["timestep"]
-                c = args["c"]
-                out = apply_model(x, t, **c)
-                if stg_scale == 0 or not skip_set:
-                    return out
-                with compat.attention_modifier(_SkipModifier(skip_set)) as active:
-                    if not active:
-                        return out
-                    weak = apply_model(x, t, **c)
-                return out + stg_scale * (out - weak)
-
-            if not compat.set_unet_wrapper(m, unet_wrapper):
+            if not install_stg(m, skip_set, stg_scale, start_percent, end_percent):
                 _warn_kijai("STGGuidance")
                 compat.set_transformer_option(m, "wne_stg", {
                     "skip_mode": skip_mode, "stg_scale": stg_scale,
@@ -351,8 +400,8 @@ class STGGuidance:
             raise RuntimeError(humanise(exc)) from exc
 
     @classmethod
-    def IS_CHANGED(cls, skip_mode, stg_scale, layer_indices, **kw):
-        return f"stg-{skip_mode}-{stg_scale}-{layer_indices}"
+    def IS_CHANGED(cls, skip_mode, stg_scale, layer_indices, start_percent=0.0, end_percent=1.0, **kw):
+        return f"stg-{skip_mode}-{stg_scale}-{layer_indices}-{start_percent}-{end_percent}"
 
 
 # --------------------------------------------------------------------------- #

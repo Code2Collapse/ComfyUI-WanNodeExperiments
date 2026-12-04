@@ -921,6 +921,7 @@ class WanDirectorC2C:
         "MASK",
         "STRING",
         "STRING",
+        "MODEL",
     )
     RETURN_NAMES = (
         "model",
@@ -938,6 +939,7 @@ class WanDirectorC2C:
         "control_mask",
         "guide_data",
         "quality_recipe",
+        "model_low_noise",
     )
     OUTPUT_TOOLTIPS = (
         "Native MODEL (patched with PromptRelay + NAG + PAG + Dynamic CFG + AsymFlow as enabled). When backend='kijai', passthrough of input `model` if connected.",
@@ -955,6 +957,8 @@ class WanDirectorC2C:
         "Control mask passthrough (MASK) for Wan Fun Inpaint. None if not connected.",
         "JSON: per-segment guide_strength values for downstream guide applier nodes.",
         "JSON: quality recipe config (SLG, FETA, RIFLEx, cache, FreeInit, phase-shift) for downstream sampler.",
+        "Wan 2.2 low-noise expert (optional `model_low_noise` input) with the same NAG / PAG / SLG guidance "
+        "patches as `model`. None when that input is not connected.",
     )
 
     # Advanced quality-stack keys live on the WanDirectorExtraArgs companion node
@@ -974,6 +978,11 @@ class WanDirectorC2C:
         "enable_nag", "nag_scale", "enable_asymflow", "asymflow_shift",
         "cache_type", "cache_threshold", "enable_slg", "slg_layers", "slg_scale",
         "enable_feta", "feta_scale", "enable_riflex", "riflex_k",
+    )
+    # L7.14: appended advanced inputs. They live in the OPTIONAL section of WanDirectorExtraArgs, so saved
+    # workflows keep their widget positions; absent -> the defaults below (= the previous hard-coded values).
+    _ADVANCED_OPTIONAL_KEYS = (
+        "nag_tau", "nag_alpha", "self_guidance_start_percent", "self_guidance_end_percent",
     )
 
     @classmethod
@@ -1236,6 +1245,28 @@ class WanDirectorC2C:
             },
             "optional": {
                 "model":            ("MODEL", {"tooltip": "Native Wan MODEL (2.1 / 2.2 / Fun / Animate). Required when backend='native'."}),
+                # ── L7.14 appended advanced inputs (WanDirectorExtraArgs, optional section) ──
+                "nag_tau": ("FLOAT", {
+                    "default": 2.5, "min": 1.0, "max": 10.0, "step": 0.05,
+                    "tooltip": "NAG tau: caps how far the guided attention may grow vs the positive one "
+                               "(L1-norm ratio). Paper default for Wan: 2.5.",
+                }),
+                "nag_alpha": ("FLOAT", {
+                    "default": 0.25, "min": 0.0, "max": 1.0, "step": 0.01,
+                    "tooltip": "NAG alpha: blend of the guided attention into the positive one "
+                               "(0 = NAG off, 1 = fully guided). Paper default for Wan: 0.25.",
+                }),
+                "self_guidance_start_percent": ("FLOAT", {
+                    "default": 0.0, "min": 0.0, "max": 1.0, "step": 0.01,
+                    "tooltip": "PAG / SLG start, as a fraction of denoising. Each guided step costs one "
+                               "extra model pass.",
+                }),
+                "self_guidance_end_percent": ("FLOAT", {
+                    "default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01,
+                    "tooltip": "PAG / SLG end, as a fraction of denoising. With few-step / lightning LoRAs a "
+                               "short early window (e.g. 0.0-0.5) and a low scale avoid over-sharpening.",
+                }),
+
                 "clip":             ("CLIP",  {"tooltip": "Text encoder paired with the Wan model (UMT5 for 2.x). Required when backend='native'."}),
                 "vae":              ("VAE",   {"tooltip": "Wan VAE. If connected, the Director encodes reference images for i2v and forces fp32 when vae_fp32_decode=True."}),
                 "clip_vision":      ("CLIP_VISION", {"tooltip": "CLIP Vision model for image embeddings (Kijai i2v/Animate). If not connected, image_embeds output is None."}),
@@ -1261,8 +1292,14 @@ class WanDirectorC2C:
                        "advanced quality stack (PAG / NAG / SLG / RIFLEx / FETA / cache / "
                        "dynamic-CFG / phase-shift / multi-clip / prompt-relay / EverAnimate). "
                        "Leave unconnected to use clean defaults."})
+        # L7.14: appended LAST so existing socket order is unchanged.
+        types["optional"]["model_low_noise"] = ("MODEL", {
+            "tooltip": "Optional: the Wan 2.2 low-noise expert. NAG / PAG / SLG are applied to it too; take it "
+                       "from the `model_low_noise` output (other patches stay on `model` only)."})
         for _k in cls._ADVANCED_KEYS:
             types["required"].pop(_k, None)
+        for _k in cls._ADVANCED_OPTIONAL_KEYS:
+            types["optional"].pop(_k, None)
         return types
 
     @classmethod
@@ -1270,6 +1307,12 @@ class WanDirectorC2C:
         """Single source of truth for the advanced inputs (used by WanDirectorExtraArgs)."""
         req = cls._full_input_types()["required"]
         return {k: req[k] for k in cls._ADVANCED_KEYS if k in req}
+
+    @classmethod
+    def advanced_optional_spec(cls):
+        """Appended (L7.14) advanced inputs - the optional section of WanDirectorExtraArgs."""
+        opt = cls._full_input_types()["optional"]
+        return {k: opt[k] for k in cls._ADVANCED_OPTIONAL_KEYS if k in opt}
 
     @classmethod
     def IS_CHANGED(cls, **kwargs):
@@ -1301,7 +1344,10 @@ class WanDirectorC2C:
                 model=None, clip=None,
                 vae=None, clip_vision=None,
                 optional_latent=None, control_video=None, control_mask=None,
-                wan_model=None, wan_t5=None, t5gemma=None, extra_args=None):
+                wan_model=None, wan_t5=None, t5gemma=None, extra_args=None,
+                nag_tau=2.5, nag_alpha=0.25,
+                self_guidance_start_percent=0.0, self_guidance_end_percent=1.0,
+                model_low_noise=None):
 
         # ── Advanced quality stack arrives from the WanDirectorExtraArgs node ──
         # When 'extra_args' is connected, its values override the signature
@@ -1337,6 +1383,10 @@ class WanDirectorC2C:
             feta_scale = _ea.get("feta_scale", feta_scale)
             enable_riflex = _ea.get("enable_riflex", enable_riflex)
             riflex_k = _ea.get("riflex_k", riflex_k)
+            nag_tau = _ea.get("nag_tau", nag_tau)
+            nag_alpha = _ea.get("nag_alpha", nag_alpha)
+            self_guidance_start_percent = _ea.get("self_guidance_start_percent", self_guidance_start_percent)
+            self_guidance_end_percent = _ea.get("self_guidance_end_percent", self_guidance_end_percent)
 
         # Per-backend input validation — clearer than ComfyUI's generic
         # "Required input is missing" because the user genuinely doesn't
@@ -1530,6 +1580,8 @@ class WanDirectorC2C:
 
         # ── Backend dispatch ─────────────────────────────────────────
         out_model_native = model
+        out_model_low = model_low_noise
+        guidance_status = {}
         out_pos = []
         out_neg = []
         out_wan_model = wan_model
@@ -1617,26 +1669,53 @@ class WanDirectorC2C:
                     warnings.append(f"Dynamic CFG failed ({exc}); using static CFG.")
                     log.warning("Dynamic CFG setup failed: %s", exc)
 
-            # 2. PAG (Perturbed Attention Guidance)
-            if pag_scale > 0.0 and out_model_native is not None:
-                try:
-                    from .features._local_pag import apply_pag_to_model
-                    out_model_native = apply_pag_to_model(out_model_native, float(pag_scale))
-                    warnings.append(f"PAG active (scale={pag_scale:.1f}).")
-                except Exception as exc:
-                    warnings.append(f"PAG failed ({exc}); skipped.")
-                    log.warning("PAG setup failed: %s", exc)
+            # L7.14: PAG / NAG / SLG are guidance patches - they go on BOTH Wan 2.2 experts (model and the optional
+            # model_low_noise). Each reports "installed" only when the patch was really bound; the runtime call
+            # counts are in report["stats"] (verified by tests on a tiny core Wan model).
+            _sg_win = (float(self_guidance_start_percent), float(self_guidance_end_percent))
 
-            # 3. NAG (Normalized Attention Guidance)
+            def _guided(label, fn):
+                nonlocal out_model_native, out_model_low
+                done = []
+                for which in ("model", "model_low_noise"):
+                    cur = out_model_native if which == "model" else out_model_low
+                    if cur is None:
+                        continue
+                    try:
+                        patched, rep_ = fn(cur)
+                    except Exception as exc:                          # noqa: BLE001
+                        warnings.append(f"{label} NOT applied to {which}: {exc}")
+                        log.warning("%s setup failed on %s: %s", label, which, exc)
+                        continue
+                    if which == "model":
+                        out_model_native = patched
+                    else:
+                        out_model_low = patched
+                    guidance_status.setdefault(label.lower(), {})[which] = {
+                        k: v for k, v in rep_.items() if k != "stats"}
+                    done.append(which)
+                return done
+
+            # 2. PAG (Perturbed Attention Guidance) -> the WNE_STGGuidance installer (identity self-attention)
+            if pag_scale > 0.0 and out_model_native is not None:
+                from .features._local_pag import apply_pag_native
+                done = _guided("PAG", lambda mdl: apply_pag_native(mdl, float(pag_scale), None, *_sg_win))
+                if done:
+                    lay = guidance_status["pag"]["model" if "model" in done else done[0]]["layers"]
+                    warnings.append(f"PAG installed on {'+'.join(done)} (scale={pag_scale:.2f}, blocks={lay}, "
+                                    f"window={_sg_win[0]:.2f}-{_sg_win[1]:.2f}; +1 model pass per guided step).")
+
+            # 3. NAG (Normalized Attention Guidance) on every block's cross-attention, negative = neg_cond
             if enable_nag and out_model_native is not None:
-                try:
-                    from ._kijai_adapter import apply_nag
-                    out_model_native = _clone_model_once(out_model_native, model)
-                    out_model_native = apply_nag(out_model_native, scale=float(nag_scale))
-                    warnings.append(f"NAG active (scale={nag_scale:.1f}).")
-                except Exception as exc:
-                    warnings.append(f"NAG failed ({exc}); skipped.")
-                    log.warning("NAG setup failed: %s", exc)
+                from ._kijai_adapter import apply_nag
+                done = _guided("NAG", lambda mdl: apply_nag(
+                    mdl, neg_cond, scale=float(nag_scale), tau=float(nag_tau), alpha=float(nag_alpha),
+                    with_report=True))
+                if done:
+                    nb = guidance_status["nag"]["model" if "model" in done else done[0]]["blocks"]
+                    warnings.append(f"NAG installed on {'+'.join(done)} ({nb} cross-attention blocks, "
+                                    f"scale={nag_scale:.1f}, tau={float(nag_tau):.2f}, alpha={float(nag_alpha):.2f}; "
+                                    "uses the negative prompt, works at cfg 1).")
 
             # 4. AsymFlow time-shift
             if enable_asymflow and out_model_native is not None:
@@ -1651,20 +1730,19 @@ class WanDirectorC2C:
                     warnings.append(f"AsymFlow failed ({exc}); skipped.")
                     log.warning("AsymFlow setup failed: %s", exc)
 
-            # 5. SLG (Selective Layer Guidance)
+            # 5. SLG (skip-layer guidance) -> the WNE_STGGuidance installer, windowed
             if enable_slg and out_model_native is not None:
+                from .features._local_slg import apply_slg_native, DEFAULT_LAYERS
                 try:
-                    from .features._local_slg import apply_slg
                     _slg_layers = [int(x.strip()) for x in slg_layers.split(",") if x.strip()] if slg_layers.strip() else []
-                    out_model_native = _clone_model_once(out_model_native, model)
-                    out_model_native = apply_slg(
-                        out_model_native, layers=_slg_layers,
-                        scale=float(slg_scale), start_percent=0.0, end_percent=1.0,
-                    )
-                    warnings.append(f"SLG active (layers={_slg_layers or 'auto'}, scale={slg_scale:.2f}).")
-                except Exception as exc:
-                    warnings.append(f"SLG failed ({exc}); config emitted in quality_recipe.")
-                    log.warning("SLG apply failed: %s", exc)
+                except ValueError:
+                    _slg_layers = []
+                    warnings.append(f"slg_layers '{slg_layers}' is not a comma list of numbers; using {list(DEFAULT_LAYERS)}.")
+                _slg_layers = _slg_layers or list(DEFAULT_LAYERS)
+                done = _guided("SLG", lambda mdl: apply_slg_native(mdl, _slg_layers, float(slg_scale), *_sg_win))
+                if done:
+                    warnings.append(f"SLG installed on {'+'.join(done)} (blocks={_slg_layers}, scale={slg_scale:.2f}, "
+                                    f"window={_sg_win[0]:.2f}-{_sg_win[1]:.2f}; +1 model pass per guided step).")
 
             # 6. FETA (Frequency-Enhanced Temporal Attention)
             if enable_feta and feta_scale > 0 and out_model_native is not None:
@@ -1778,13 +1856,14 @@ class WanDirectorC2C:
                 warnings.append("slg_layers parse failed; SLG will auto-select layers.")
 
         quality_recipe = {
-            "nag": {"enabled": bool(enable_nag), "scale": float(nag_scale), "tau": 2.5, "alpha": 0.25},
+            "nag": {"enabled": bool(enable_nag), "scale": float(nag_scale), "tau": float(nag_tau),
+                    "alpha": float(nag_alpha)},
             "slg": {
                 "enabled": bool(enable_slg),
                 "skip_layers": slg_layer_list,
                 "scale": float(slg_scale),
-                "start_pct": 0.0,
-                "end_pct": 1.0,
+                "start_pct": float(self_guidance_start_percent),
+                "end_pct": float(self_guidance_end_percent),
             },
             "feta": {"enabled": bool(enable_feta), "scale": float(feta_scale), "freq_center": 0.20, "freq_bandwidth": 0.15},
             "riflex": {"enabled": bool(enable_riflex), "k": int(riflex_k), "source_len": 81, "target_len": int(duration_frames)},
@@ -1852,6 +1931,8 @@ class WanDirectorC2C:
                 "pag_scale": float(pag_scale),
                 "nag": bool(enable_nag),
                 "nag_scale": float(nag_scale),
+                # L7.14: what was really installed (per expert); the flags above are the requested toggles
+                "installed": guidance_status,
                 "asymflow": bool(enable_asymflow),
                 "asymflow_shift": float(asymflow_shift),
             },
@@ -1883,7 +1964,7 @@ class WanDirectorC2C:
         return (out_model_native, out_pos, out_neg, latent, float(frame_rate),
                 audio_out, ref_image, info, out_wan_model, out_text_embeds,
                 tracks_program, out_control_video, control_mask,
-                guide_data_json, quality_recipe_json)
+                guide_data_json, quality_recipe_json, out_model_low)
 
 
 class WanDirectorExtraArgs:
@@ -1908,7 +1989,8 @@ class WanDirectorExtraArgs:
 
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": WanDirectorC2C.advanced_input_spec()}
+        return {"required": WanDirectorC2C.advanced_input_spec(),
+                "optional": WanDirectorC2C.advanced_optional_spec()}
 
     @classmethod
     def IS_CHANGED(cls, **kwargs):

@@ -16,7 +16,7 @@ Public surface (stable; Director relies on these signatures):
         Human-readable per-feature summary for the Director's ``info``
         output.
 
-    apply_nag(model, scale, tau, alpha) → MODEL
+    apply_nag(model, negative, scale, tau, alpha) → MODEL
     apply_freeinit(noise, source, ...) → Tensor
     make_cache(kind, **kwargs)         → TeaCache | MagCache | EasyCache | None
     build_slg(...) / apply_slg(...)
@@ -38,7 +38,7 @@ from typing import Any
 
 import torch
 
-from .features._local_nag       import build_nag_patch, apply_nag_to_attn_output
+from .features._local_nag       import apply_nag_to_attn_output  # noqa: F401 (re-export)
 from .features._local_freeinit  import freq_mix_3d, get_freq_filter
 from .features._local_teacache  import TeaCache
 from .features._local_magcache  import MagCache
@@ -125,7 +125,7 @@ def probe() -> dict[str, str]:
     out: dict[str, str] = {}
     if _KIJAI is None:
         return {f: "local" for f in _FEATURES}
-    out["nag"]       = "kijai" if _has("nodes",          "WanVideoNAG"            ) else "local"
+    out["nag"]       = "local"  # L7.14: the KJNodes WanVideoNAG route never matched its API (see apply_nag)
     out["freeinit"]  = "kijai" if _has("nodes_freeinit", "WanVideoFreeInit"       ) else "local"
     out["teacache"]  = "kijai" if _has("nodes",          "WanVideoTeaCache"       ) else "local"
     out["magcache"]  = "kijai" if _has("nodes",          "WanVideoMagCache"       ) else "local"
@@ -152,43 +152,23 @@ def capability_report() -> str:
 # ── Apply functions ───────────────────────────────────────────────────
 
 
-def apply_nag(model: Any, scale: float = 11.0, tau: float = 2.5,
-              alpha: float = 0.25) -> Any:
-    """Install NAG attn1 patch on ``model``; returns a cloned model.
+def apply_nag(model: Any, negative: Any = None, scale: float = 11.0, tau: float = 2.5,
+              alpha: float = 0.25, *, with_report: bool = False) -> Any:
+    """Install NAG on every cross-attention block of a NATIVE Wan model; returns a cloned model
+    (or ``(model, report)`` with ``with_report=True``). ``negative`` = the negative CONDITIONING.
 
-    Routes to kijai's ``WanVideoNAG`` when probe.nag == "kijai",
-    otherwise installs our local patch via the model's
-    ``model_options["transformer_options"]["patches"]["attn1_patch"]``.
-    The cloned model is returned unmodified at the source.
+    Always the local implementation (features/_local_nag.py). L7.14 B1: the old "kijai" route called
+    ``WanVideoNAG().apply(model, scale, tau, alpha)``; KJNodes' WanVideoNAG (GPL-3.0) has no ``apply`` and needs a
+    CONDITIONING, so it always raised. Kijai's own WANVIDEOMODEL users have WanVideoWrapper's WanVideoApplyNAG.
+    Raises (TypeError / ValueError) when NAG cannot be installed; never returns a silently unpatched model.
     """
-    p = probe()["nag"]
-    LAST_BACKEND["nag"] = p
-    if p == "kijai":
-        try:
-            mod = importlib.import_module("nodes")
-            cls = getattr(mod, "WanVideoNAG")
-            # Kijai's class returns (model,) when .apply() is called
-            # with positional (model, scale, tau, alpha).
-            out = cls().apply(model, scale, tau, alpha)
-            return out[0] if isinstance(out, tuple) else out
-        except Exception as ex:
-            log.warning("NAG kijai path failed (%s); falling back to local", ex)
-            LAST_BACKEND["nag"] = "local"
-    # Local path. Clone the model so we don't mutate the caller's.
-    if not hasattr(model, "clone"):
-        raise TypeError("apply_nag: model has no .clone() method")
-    m = model.clone()
-    patch = build_nag_patch(scale=scale, tau=tau, alpha=alpha)
-    # Use ComfyUI's proper API to install attn1 patch.
-    try:
-        m.set_model_attn1_patch(patch)
-    except AttributeError:
-        # Fallback: inject into model_options directly.
-        opts = m.model_options
-        to   = opts.setdefault("transformer_options", {})
-        patches_d = to.setdefault("patches", {})
-        patches_d["attn1_patch"] = patch
-    return m
+    from .features._local_nag import apply_nag_native
+
+    LAST_BACKEND["nag"] = "local"
+    if negative is None:
+        raise ValueError("apply_nag: a negative CONDITIONING is required (NAG guides away from it)")
+    m, report = apply_nag_native(model, negative, scale=scale, tau=tau, alpha=alpha)
+    return (m, report) if with_report else m
 
 
 def apply_freeinit(

@@ -1,7 +1,8 @@
 """Local re-implementation of SLG (Skip Layer Guidance).
 
-Paper: arXiv:2411.18664 (Hong et al., 2024) "Skip-Layer Guidance: Layer
-Subset Selection for Conditional Generation".
+Sources: SLG is Stability's SD3.5 practice (no paper); the closest paper is
+arXiv:2411.18664 (Hyung et al., 2024, "Spatiotemporal Skip Guidance", STG),
+whose self-attention skip is what the native path implements.
 
 Idea: at sampler time, run TWO forward passes:
     eps_pos    = unet(x, t, cond_pos)         # full pass
@@ -92,56 +93,38 @@ def combine_slg(eps_pos: torch.Tensor,
     return eps_pos + slg_scale * (eps_pos - eps_skip)
 
 
+DEFAULT_LAYERS = (9, 10)   # used when the director's slg_layers is empty (dossier D3 A/B row B)
+
+
+def apply_slg_native(model, layers: Sequence[int], scale: float = 0.7,
+                     start_percent: float = 0.0, end_percent: float = 1.0):
+    """Clone + install skip-layer guidance through WNE_STGGuidance's installer (``nodes.guidance.install_stg``).
+
+    Weak pass = the same forward with the self-attention of ``layers`` skipped; out + scale * (out - weak),
+    gated to the [start_percent, end_percent] window via core ``model_sampling.percent_to_sigma``. Works at
+    cfg = 1 (+1 model pass per guided step). Returns (model, report); report["stats"]["calls"] counts guided
+    evaluations. Raises when it cannot be installed.
+
+    L7.14 B3: the previous version used ``set_model_attn1_output_patch`` (core Wan never calls
+    ``attn1_output_patch`` - a silent no-op, reproduced: 0 calls, output identical) and
+    ``model_sampling.percent_through_sigma`` (does not exist in core 0.39).
+    """
+    from ...guidance import install_stg
+
+    cfg = SLGConfig(skip_layers=layers, slg_scale=scale, start_pct=start_percent, end_pct=end_percent)
+    if not cfg.skip_layers:
+        raise ValueError("SLG: no layers to skip")
+    m = model.clone()
+    stats = {"calls": 0}
+    if not install_stg(m, set(cfg.skip_layers), float(cfg.slg_scale), cfg.start_pct, cfg.end_pct, stats=stats):
+        raise TypeError("SLG: native unet wrapper unavailable (Kijai WANVIDEOMODEL is not supported here)")
+    return m, {"layers": list(cfg.skip_layers), "stats": stats}
+
+
 def apply_slg(model, layers: Sequence[int], scale: float = 0.7,
               start_percent: float = 0.0, end_percent: float = 1.0):
-    """Patch a ComfyUI model to apply Skip-Layer Guidance.
-
-    Zeroes out (scales down by ``1 - scale``) the self-attention output
-    of the specified transformer layers during the active step window.
-    This effectively creates the "skip" branch inline without requiring
-    a second forward pass — a practical approximation that avoids the
-    memory cost of dual inference.
-
-    Args:
-        model:         ComfyUI model wrapper (must support ``.clone()``
-                       and ``.set_model_attn1_output_patch()``).
-        layers:        Transformer block indices to suppress.
-        scale:         How much of the layer's contribution to keep
-                       (0 = fully skip, 1 = no effect).
-        start_percent: Denoising fraction where SLG activates.
-        end_percent:   Denoising fraction where SLG deactivates.
-
-    Returns:
-        Cloned + patched model.
-    """
-    cfg = SLGConfig(
-        skip_layers=layers,
-        slg_scale=scale,
-        start_pct=start_percent,
-        end_pct=end_percent,
-    )
-    if not cfg.skip_layers:
+    """Back-compatible entry: returns only the patched model (unchanged model when ``layers`` is empty)."""
+    if not SLGConfig(skip_layers=layers).skip_layers:
         return model
-
-    skip_set = frozenset(cfg.skip_layers)
-    m = model.clone()
-
-    def slg_attn1_output_patch(out, extra_options):
-        block_idx = extra_options.get("block_index", extra_options.get("block", -1))
-        if block_idx not in skip_set:
-            return out
-
-        sigma = extra_options.get("sigmas", None)
-        if sigma is not None:
-            model_sampling = model.get_model_object("model_sampling")
-            if model_sampling is not None:
-                pct = float(model_sampling.percent_through_sigma(sigma[0]))
-            else:
-                pct = 0.5
-            if not (cfg.start_pct <= pct < cfg.end_pct):
-                return out
-
-        return out * (1.0 - cfg.slg_scale)
-
-    m.set_model_attn1_output_patch(slg_attn1_output_patch)
+    m, _ = apply_slg_native(model, layers, scale, start_percent, end_percent)
     return m
