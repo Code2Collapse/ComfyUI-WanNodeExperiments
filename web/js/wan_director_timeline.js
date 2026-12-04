@@ -424,6 +424,17 @@ class TimelineEditor {
         this.images = new Map();    // url → HTMLImageElement
         this.lastDraw = 0;
         this.zoom = 1.0;
+        // L7.13: horizontal scroll (frame at the left edge of the lanes). Before
+        // this, zooming in pushed the tail of the timeline off-canvas with no
+        // way to reach it.
+        this.scrollFrames = 0;
+        // L7.13: editor-local undo/redo of timeline_data snapshots, so Ctrl+Z
+        // inside the editor never falls through to the graph undo (which
+        // reloads the whole graph and rebuilds this editor).
+        this._undo = [];
+        this._redo = [];
+        this._lastSnap = null;
+        this._lastPushT = 0;
         this.dragState = null;
         this.hoverState = null;
         this.clipboard = null;
@@ -494,9 +505,9 @@ class TimelineEditor {
         this.btnDelete   = mkBtn("Delete",  "Delete selected segment (Delete key)", "wd-btn-danger");
         const sep2 = document.createElement("div"); sep2.className = "wd-sep";
         this.btnPlay     = mkBtn("▶",       "Play / Pause (Space)", "wd-btn-icon");
-        this.btnZoomOut  = mkBtn("−",       "Zoom out", "wd-btn-icon");
-        this.btnZoomIn   = mkBtn("+",       "Zoom in", "wd-btn-icon");
-        this.btnFit      = mkBtn("Fit",     "Fit timeline to view");
+        this.btnZoomOut  = mkBtn("−",       "Zoom out (− key, Ctrl+wheel over the tracks)", "wd-btn-icon");
+        this.btnZoomIn   = mkBtn("+",       "Zoom in (+ key, Ctrl+wheel over the tracks). When zoomed: Shift+wheel or a sideways swipe scrolls", "wd-btn-icon");
+        this.btnFit      = mkBtn("Fit",     "Fit the whole timeline to the view. Ctrl+Z / Ctrl+Y over the timeline undo / redo timeline edits");
         const modeSel = document.createElement("select");
         modeSel.className = "wd-select";
         modeSel.innerHTML = '<option value="seconds">Seconds</option><option value="frames">Frames</option>';
@@ -818,15 +829,33 @@ class TimelineEditor {
         // Canvas mouse
         this.cvs.addEventListener("mousedown", (e) => this._onMouseDown(e));
         this.cvs.addEventListener("mousemove", (e) => this._onMouseMove(e));
-        window.addEventListener("mouseup",  (e) => this._onMouseUp(e));
+        this._onWinMouseUp = (e) => this._onMouseUp(e);
+        window.addEventListener("mouseup", this._onWinMouseUp);
         this.cvs.addEventListener("dblclick",  (e) => this._onDblClick(e));
         this.cvs.addEventListener("contextmenu", (e) => this._onContextMenu(e));
-        this.cvs.addEventListener("wheel", (e) => {
-            if (e.ctrlKey) {
-                e.preventDefault();
-                this.setZoom(this.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1));
+        // Wheel over the tracks (clips included — they sit above the canvas,
+        // so a canvas listener missed them): Ctrl+wheel = zoom the timeline
+        // around the pointer; Shift+wheel or a horizontal swipe = scroll the
+        // zoomed timeline; a plain wheel stays the graph's.
+        // WINDOW capture phase: Nodes 2.0 forwards wheels over a node to the
+        // graph canvas from an ancestor capture handler (Ctrl and horizontal
+        // wheels always), so an element listener never saw them (measured fe
+        // 1.53.10, L7.13). Window capture runs before any element listener.
+        this._onWinWheel = (e) => {
+            if (!this.cvsWrap.isConnected || !this.cvsWrap.contains(e.target)) return;
+            const horiz = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+            if (e.ctrlKey || e.metaKey) {
+                this.setZoom(this.zoom * ((e.deltaY || -e.deltaX) < 0 ? 1.1 : 1 / 1.1), this._evtXY(e)[0]);
+            } else if ((e.shiftKey || horiz) && this.zoom > 1) {
+                const d = horiz ? e.deltaX : (e.deltaY || e.deltaX);
+                this.scrollBy(d / Math.max(1e-3, this._pxPerFrame()));
+            } else {
+                return;
             }
-        }, { passive: false });
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        };
+        window.addEventListener("wheel", this._onWinWheel, { capture: true, passive: false });
 
         // Track pointer presence so a focus-independent Delete handler knows the
         // user is working inside the timeline (not the graph).
@@ -853,6 +882,30 @@ class TimelineEditor {
             e.stopImmediatePropagation();              // ComfyUI never sees it → node survives
         };
         window.addEventListener("keydown", this._onWinKeyDown, true);
+
+        // L7.13: Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z while the pointer or focus is in
+        // the editor undo/redo TIMELINE edits and never reach the graph undo
+        // (same capture-phase containment as Delete above).
+        this._onWinUndoKey = (e) => {
+            if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+            const k = (e.key || "").toLowerCase();
+            if (k !== "z" && k !== "y") return;
+            const ae = document.activeElement;
+            const focusInside = this.container.contains(ae);
+            if (focusInside && /^(INPUT|TEXTAREA|SELECT)$/.test(ae?.tagName || "")) return; // native text undo
+            if (!(this._pointerInside || focusInside)) return;
+            if (k === "y" || e.shiftKey) this.redo(); else this.undo();
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            // The frontend's ChangeTracker listens on window keydown in the
+            // CAPTURE phase too, registered before any extension, so it has
+            // already seen this event; it reads e.key later, in a rAF
+            // (measured fe 1.53.10). Shadow the key on this event instance so
+            // that deferred read finds no Ctrl+Z / Ctrl+Y and the graph undo
+            // (a full graph reload) does not run on top of the timeline undo.
+            try { Object.defineProperty(e, "key", { value: "Unidentified", configurable: true }); } catch (_) {}
+        };
+        window.addEventListener("keydown", this._onWinUndoKey, true);
 
         // Keyboard (canvas focused)
         this.cvs.addEventListener("keydown", (e) => {
@@ -899,8 +952,8 @@ class TimelineEditor {
             else if (e.code === "Space") { this.togglePlay(); e.preventDefault(); }
             else if (e.key === "ArrowLeft")  { this.stepPlayhead(-1); e.preventDefault(); }
             else if (e.key === "ArrowRight") { this.stepPlayhead(+1); e.preventDefault(); }
-            else if (e.key === "Home") { this.playhead = 0; this.render(); e.preventDefault(); }
-            else if (e.key === "End")  { this.playhead = this.durFrames; this.render(); e.preventDefault(); }
+            else if (e.key === "Home") { this.playhead = 0; this._ensurePlayheadVisible(); this.render(); e.preventDefault(); }
+            else if (e.key === "End")  { this.playhead = this.durFrames; this._ensurePlayheadVisible(); this.render(); e.preventDefault(); }
         });
 
         // Ctrl+V of a clipboard IMAGE → add an image segment (LTX-Director
@@ -921,6 +974,7 @@ class TimelineEditor {
         this.seek.oninput = () => {
             const v = parseInt(this.seek.value) / 10000;
             this.playhead = Math.round(v * this.visualDurFrames);
+            this._ensurePlayheadVisible();
             this.render();
         };
 
@@ -931,9 +985,21 @@ class TimelineEditor {
     }
 
     // ── Save / load ─────────────────────────────────────────────────
-    _loadFromWidgets() {
+    _loadFromWidgets(srcJSON) {
         this.suppressCommit = true;
-        const tl = safeParseJSON(readWidget(this.node, "timeline_data", ""), null);
+        // Runtime-only fields (decoded thumbs / image urls, "_" keys) of clips
+        // that survive by id are carried over, so an undo/redo does not
+        // re-decode every filmstrip.
+        const keep = new Map();
+        for (const k of ["segments", "audioSegments", "motionSegments", ...V2_KEYS]) {
+            for (const s of this[k] || []) {
+                const rt = {};
+                for (const f in s) if (f.startsWith("_")) rt[f] = s[f];
+                keep.set(k + ":" + s.id, rt);
+            }
+        }
+        const raw = (typeof srcJSON === "string") ? srcJSON : readWidget(this.node, "timeline_data", "");
+        const tl = safeParseJSON(raw, null);
         if (tl) {
             this.segments = Array.isArray(tl.segments) ? tl.segments : [];
             this.audioSegments = Array.isArray(tl.audioSegments) ? tl.audioSegments : [];
@@ -949,15 +1015,54 @@ class TimelineEditor {
             this.inPoint  = Number.isFinite(tl.inPoint)  ? tl.inPoint  : null;
             this.outPoint = Number.isFinite(tl.outPoint) ? tl.outPoint : null;
             this.trackMuted = (tl.trackMuted && typeof tl.trackMuted === "object") ? tl.trackMuted : {};
+        } else if (typeof srcJSON === "string") {
+            // Undo back to an empty timeline (snapshot of a fresh node).
+            for (const k of ["segments", "audioSegments", "motionSegments", ...V2_KEYS]) this[k] = [];
+            this.inPoint = null; this.outPoint = null; this.trackMuted = {};
+        }
+        for (const k of ["segments", "audioSegments", "motionSegments", ...V2_KEYS]) {
+            for (const s of this[k] || []) {
+                const rt = keep.get(k + ":" + s.id);
+                if (rt) for (const f in rt) if (!(f in s)) s[f] = rt[f];
+            }
         }
         this.suppressCommit = false;
+        this._lastSnap = this._timelineJSON();
+        if (this.selection && this.selection.idx >= this._segArr(this.selection.type).length) {
+            this.selection = { type: null, idx: -1 };
+        }
         // Async preload: images load their thumbnail; SCENE videos regen their
         // filmstrip (thumbs aren't serialized — they'd bloat the workflow JSON).
         for (const s of this.segments) {
-            if (s.type === "video") this._regenVideoThumbs(s); else this._preloadImage(s);
+            if (s.type === "video") { if (!s._thumbs?.length) this._regenVideoThumbs(s); }
+            else this._preloadImage(s);
         }
         // Same for CONTROL-track videos.
-        for (const s of this.motionSegments) this._regenVideoThumbs(s);
+        for (const s of this.motionSegments) if (!s._thumbs?.length) this._regenVideoThumbs(s);
+    }
+
+    // ── Editor-local undo / redo (L7.13) ────────────────────────────
+    undo() {
+        if (!this._undo.length) return false;
+        const prev = this._undo.pop();
+        if (this._lastSnap != null) this._redo.push(this._lastSnap);
+        this._applySnapshot(prev);
+        return true;
+    }
+    redo() {
+        if (!this._redo.length) return false;
+        const next = this._redo.pop();
+        if (this._lastSnap != null) this._undo.push(this._lastSnap);
+        this._applySnapshot(next);
+        return true;
+    }
+    _applySnapshot(json) {
+        this.dragState = null;
+        this._loadFromWidgets(json || "");
+        this._undoApplying = true;
+        try { this.commitChanges(); } finally { this._undoApplying = false; }
+        this._lastPushT = 0;   // the next real edit always opens a new undo step
+        if (this._isV2(this.selection.type)) this._updateV2Props(); else this._updatePropsPanel();
     }
 
     commitChanges() {
@@ -966,6 +1071,39 @@ class TimelineEditor {
         // notifications so each persisted timeline state becomes a
         // proper undo step in the native Ctrl+Z stack.
         try { app.graph?.beforeChange?.(); } catch (_) {}
+        const json = this._timelineJSON();
+        // Editor-local undo: remember the previous state when it changed.
+        // Bursts (typing, slider drags) within 350 ms share one undo step.
+        if (!this._undoApplying && this._lastSnap != null && json !== this._lastSnap) {
+            const now = Date.now();
+            if (now - this._lastPushT > 350) {
+                this._undo.push(this._lastSnap);
+                if (this._undo.length > 100) this._undo.shift();
+            }
+            this._lastPushT = now;
+            this._redo.length = 0;
+        }
+        this._lastSnap = json;
+        writeWidget(this.node, "timeline_data", json);
+        // local_prompts: pipe-delimited, image+text segments sorted by start
+        const sorted = [...this.segments].sort((a, b) => a.start - b.start);
+        writeWidget(this.node, "local_prompts",
+            sorted.map(s => (s.prompt || "").replace(/\|/g, "/")).join(" | "));
+        // segment_lengths: comma-delimited lengths clipped at durFrames
+        const dur = this.durFrames;
+        writeWidget(this.node, "segment_lengths",
+            sorted.map(s => Math.max(1, Math.min(s.length, dur))).join(","));
+        // guide_strength: image segments only
+        writeWidget(this.node, "guide_strength",
+            sorted.filter(s => s.type === "image")
+                  .map(s => (typeof s.guideStrength === "number" ? s.guideStrength : 1.0).toFixed(2))
+                  .join(","));
+        try { app.graph?.afterChange?.(); } catch (_) {}
+        this.render();
+    }
+
+    /** The persisted timeline_data JSON for the current editor state. */
+    _timelineJSON() {
         // timeline_data JSON
         const segOut = this.segments.map(s => ({
             id: s.id, type: s.type, start: s.start, length: s.length,
@@ -1016,22 +1154,7 @@ class TimelineEditor {
         if (this.inPoint  != null) tlOut.inPoint  = this.inPoint;
         if (this.outPoint != null) tlOut.outPoint = this.outPoint;
         if (Object.values(this.trackMuted || {}).some(Boolean)) tlOut.trackMuted = { ...this.trackMuted };
-        writeWidget(this.node, "timeline_data", JSON.stringify(tlOut));
-        // local_prompts: pipe-delimited, image+text segments sorted by start
-        const sorted = [...this.segments].sort((a, b) => a.start - b.start);
-        writeWidget(this.node, "local_prompts",
-            sorted.map(s => (s.prompt || "").replace(/\|/g, "/")).join(" | "));
-        // segment_lengths: comma-delimited lengths clipped at durFrames
-        const dur = this.durFrames;
-        writeWidget(this.node, "segment_lengths",
-            sorted.map(s => Math.max(1, Math.min(s.length, dur))).join(","));
-        // guide_strength: image segments only
-        writeWidget(this.node, "guide_strength",
-            sorted.filter(s => s.type === "image")
-                  .map(s => (typeof s.guideStrength === "number" ? s.guideStrength : 1.0).toFixed(2))
-                  .join(","));
-        try { app.graph?.afterChange?.(); } catch (_) {}
-        this.render();
+        return JSON.stringify(tlOut);
     }
 
     // ── Segment creation ────────────────────────────────────────────
@@ -1362,11 +1485,39 @@ class TimelineEditor {
         // Timeline occupies the area to the RIGHT of the label sidebar.
         return (Math.max(1, w - LANE_X0) * this.zoom) / Math.max(1, this.visualDurFrames);
     }
-    _frameToX(f) { return f * this._pxPerFrame() + LANE_X0; }
-    _xToFrame(x) { return Math.round((x - LANE_X0) / Math.max(1e-3, this._pxPerFrame())); }
+    // All frame<->x maps include the horizontal scroll (scrollFrames = frame at
+    // the left edge of the lanes).
+    _frameToX(f) { return (f - (this.scrollFrames || 0)) * this._pxPerFrame() + LANE_X0; }
+    _xToFrameF(x) { return (x - LANE_X0) / Math.max(1e-3, this._pxPerFrame()) + (this.scrollFrames || 0); }
+    _xToFrame(x) { return Math.round(this._xToFrameF(x)); }
     // Layer-local x for the DOM seg layers (they sit at left:LANE_X0, so the
     // sidebar offset must NOT be double-counted inside them).
-    _frameToLayerX(f) { return f * this._pxPerFrame(); }
+    _frameToLayerX(f) { return (f - (this.scrollFrames || 0)) * this._pxPerFrame(); }
+    _visibleFrames() { return this.visualDurFrames / Math.max(1e-3, this.zoom); }
+    _clampScroll() {
+        const max = Math.max(0, this.visualDurFrames - this._visibleFrames());
+        this.scrollFrames = clamp(this.scrollFrames || 0, 0, max);
+    }
+    scrollBy(df) {
+        this.scrollFrames = (this.scrollFrames || 0) + df;
+        this._clampScroll();
+        this._renderRaf();
+    }
+    /** Scroll so the playhead is on screen (only matters when zoomed in). */
+    _ensurePlayheadVisible() {
+        if (this.zoom <= 1) return;
+        const vis = this._visibleFrames(), s = this.scrollFrames || 0;
+        if (this.playhead < s || this.playhead > s + vis) {
+            this.scrollFrames = this.playhead - vis * 0.1;
+            this._clampScroll();
+        }
+    }
+    /** True when the clip overlaps the visible frame range (+ a small margin):
+     *  clips outside it are not laid out (virtualized DOM). */
+    _inView(seg) {
+        const s = this.scrollFrames || 0, vis = this._visibleFrames(), m = vis * 0.05 + 1;
+        return seg.start + seg.length >= s - m && seg.start <= s + vis + m;
+    }
 
     /** Mouse event → canvas CSS-pixel coords, undoing the LiteGraph zoom.
      *  getBoundingClientRect() is post-transform (visual size); offsetWidth is
@@ -1467,7 +1618,7 @@ class TimelineEditor {
             const seg = arr[hit.idx];
             this.dragState = {
                 type: "seg", edge: hit.edge, segType: hit.segType, idx: hit.idx,
-                startFrame: this._xToFrame(mx),
+                startFrame: this._xToFrame(mx), startFrameF: this._xToFrameF(mx),
                 origStart: seg.start, origLength: seg.length, origTrim: seg.trimStart || 0,
             };
             if (this._isV2(hit.segType)) this._updateV2Props(); else this._updatePropsPanel();
@@ -1575,14 +1726,20 @@ class TimelineEditor {
         const ds = this.dragState;
         if (ds.type === "playhead") {
             this.playhead = clamp(this._xToFrame(mx), 0, this.visualDurFrames);
+            this._ensurePlayheadVisible();
             this._renderRaf();
             return;
         }
         if (ds.type === "seg") {
             const arr = this._segArr(ds.segType);
             const seg = arr[ds.idx];
-            const cur = this._xToFrame(mx);
-            const delta = cur - ds.startFrame;
+            // Sub-frame delta (L7.13): snapping decides on the unrounded
+            // position, then the result is rounded to whole frames. With an
+            // integer delta an 8 px tolerance was < 1 frame whenever a frame is
+            // wider than 8 px, so nothing ever snapped at normal zoom.
+            const delta = (ds.startFrameF != null)
+                ? this._xToFrameF(mx) - ds.startFrameF
+                : this._xToFrame(mx) - ds.startFrame;
             this._snapDisabled = !!e.shiftKey;
             this._activeSnapFrame = null;
             const snapAt = (raw, snapped) => { if (!this._snapDisabled && snapped !== raw) this._activeSnapFrame = snapped; };
@@ -1598,7 +1755,7 @@ class TimelineEditor {
                 if (sHit && eHit) v = (Math.abs(byStart - raw) <= Math.abs(byEnd - raw)) ? byStart : byEnd;
                 else if (sHit) v = byStart;
                 else if (eHit) v = byEnd;
-                seg.start = Math.max(0, v);
+                seg.start = Math.max(0, Math.round(v));
                 if (v === byStart && sHit) snapAt(raw, byStart);
                 else if (v === byEnd && eHit) snapAt(raw, byEnd + seg.length);
                 this._resolveCollisions(ds.segType, ds.idx);
@@ -1606,7 +1763,7 @@ class TimelineEditor {
                 const rawEnd = seg.start + Math.max(MIN_SEG_FRAMES, ds.origLength + delta);
                 const snappedEnd = this._snapFrame(rawEnd, seg);
                 // Caps audio, CONTROL video AND SCENE video (seg.type==="video").
-                seg.length = wdClampRightLength(Math.max(MIN_SEG_FRAMES, snappedEnd - seg.start), seg, MIN_SEG_FRAMES);
+                seg.length = wdClampRightLength(Math.max(MIN_SEG_FRAMES, Math.round(snappedEnd - seg.start)), seg, MIN_SEG_FRAMES);
                 if (seg.start + seg.length === snappedEnd) snapAt(rawEnd, snappedEnd);
                 this._resolveCollisions(ds.segType, ds.idx);
             } else if (ds.edge === "left") {
@@ -1898,8 +2055,23 @@ class TimelineEditor {
     }
 
     // ── Playback ────────────────────────────────────────────────────
-    setZoom(z) { this.zoom = clamp(z, 0.1, 32); this.render(); }
-    stepPlayhead(n) { this.playhead = clamp(this.playhead + n, 0, this.visualDurFrames); this.render(); }
+    /** Zoom keeping `anchorX` (canvas x; default: the playhead when visible,
+     *  else the left edge) fixed on screen. */
+    setZoom(z, anchorX) {
+        const nz = clamp(z, 0.1, 32);
+        let ax = anchorX;
+        if (ax == null) {
+            const px = this._frameToX(this.playhead), w = this.cvs.clientWidth || 600;
+            ax = (px >= LANE_X0 && px <= w) ? px : LANE_X0;
+        }
+        ax = Math.max(LANE_X0, ax);
+        const af = this._xToFrameF(ax);
+        this.zoom = nz;
+        this.scrollFrames = af - (ax - LANE_X0) / Math.max(1e-3, this._pxPerFrame());
+        this._clampScroll();
+        this.render();
+    }
+    stepPlayhead(n) { this.playhead = clamp(this.playhead + n, 0, this.visualDurFrames); this._ensurePlayheadVisible(); this.render(); }
     togglePlay() {
         if (this.playing) { this._stopAudio(); this.playing = false; this.btnPlay.textContent = "▶"; }
         else {
@@ -1963,6 +2135,7 @@ class TimelineEditor {
                 this.togglePlay();
                 return;
             }
+            this._ensurePlayheadVisible();
             this.render();
         }
         // Honour OS prefers-reduced-motion: drop playhead refresh from rAF
@@ -2062,6 +2235,7 @@ class TimelineEditor {
         const ctx = this.cvs.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, cssW, cssH);
+        this._clampScroll();   // duration / zoom may have changed since the last frame
 
         // Background tracks
         const vidTop = this._vidTop();
@@ -2152,7 +2326,7 @@ class TimelineEditor {
         // Minor ticks — short, faint.
         ctx.strokeStyle = "rgba(255,255,255,0.07)"; ctx.lineWidth = 1;
         ctx.beginPath();
-        for (let f = 0; f <= this.visualDurFrames + step; f += minorStep) {
+        for (let f = Math.max(0, Math.floor((this.scrollFrames || 0) / minorStep) * minorStep); f <= this.visualDurFrames + step; f += minorStep) {
             const x = this._frameToX(f);
             if (x < LANE_X0 - 1) continue;
             if (x > cssW + 2) break;
@@ -2163,7 +2337,7 @@ class TimelineEditor {
         ctx.fillStyle = C.dim;
         ctx.font = "10px ui-monospace,monospace";
         ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1;
-        for (let f = 0; f <= this.visualDurFrames + step; f += step) {
+        for (let f = Math.max(0, Math.floor((this.scrollFrames || 0) / step) * step); f <= this.visualDurFrames + step; f += step) {
             const x = this._frameToX(f);
             if (x < LANE_X0 - 1) continue;
             if (x > cssW + 50) break;
@@ -2272,6 +2446,20 @@ class TimelineEditor {
     // Reconciles this.segLayerImg's children against this.segments, keyed by
     // seg.id so an in-progress drag / a loaded thumbnail / focus state never
     // gets clobbered by an unrelated edit elsewhere re-running render().
+    // Virtualized DOM (L7.13): a clip outside the visible frame range is not
+    // laid out — its div is hidden (or never created). Returns true = skip.
+    _virtSkip(rec, seg, idx) {
+        if (this._inView(seg)) {
+            if (rec && rec._virtHidden) { rec.el.style.display = ""; rec._virtHidden = false; }
+            return false;
+        }
+        if (rec) {
+            rec.idx = idx;
+            if (!rec._virtHidden) { rec.el.style.display = "none"; rec._virtHidden = true; }
+        }
+        return true;
+    }
+
     _syncSegLayerImage() {
         const layer = this.segLayerImg;
         if (!layer) return;
@@ -2280,6 +2468,7 @@ class TimelineEditor {
             const seg = this.segments[idx];
             seen.add(seg.id);
             let rec = this._segDivs.get(seg.id);
+            if (this._virtSkip(rec, seg, idx)) continue;
             if (!rec) {
                 rec = this._makeSegDiv(seg);
                 this._segDivs.set(seg.id, rec);
@@ -2347,10 +2536,14 @@ class TimelineEditor {
             const [mx] = this._evtXY(e);
             this.dragState = {
                 type: "seg", edge, segType, idx: rec.idx,
-                startFrame: this._xToFrame(mx),
+                startFrame: this._xToFrame(mx), startFrameF: this._xToFrameF(mx),
                 origStart: seg.start, origLength: seg.length, origTrim: seg.trimStart || 0,
             };
             el.classList.add("dragging");
+            // preventDefault() above also cancels the focus change, so the
+            // timeline keys (S split, D duplicate, Ctrl+C/V, Space, I/O) were
+            // dead after clicking a clip (L7.13). Focus the canvas explicitly.
+            try { this.cvs.focus({ preventScroll: true }); } catch (_) {}
             this.render();
         };
         // Edge detection is proximity-based (mirrors the canvas _hitTest's own
@@ -2375,14 +2568,25 @@ class TimelineEditor {
         const endDrag = (e) => {
             el.classList.remove("dragging");
             try { el.releasePointerCapture(e.pointerId); } catch (_) {}
-            // window's existing "mouseup" listener (_onMouseUp) fires too via
-            // bubbling and calls commitChanges() — not duplicated here.
+            // L7.13: preventDefault() on pointerdown suppresses the compatibility
+            // mouse events, so window "mouseup" never fired: the drag was never
+            // committed (timeline_data stale) and the stale dragState kept
+            // moving the clip on later hovers. End the drag here; _onMouseUp
+            // is idempotent (a later window mouseup finds no dragState).
+            this._onMouseUp(e);
         };
         el.addEventListener("pointerup", endDrag);
         el.addEventListener("pointercancel", endDrag);
         el.addEventListener("dblclick", (e) => {
             e.stopPropagation();
             if (segType === "image") this.promptArea?.focus();
+            else if (this._isV2(segType)) {
+                // Same as the canvas _onDblClick path, which a DOM pill never
+                // reaches: open the lane editor and focus its first field.
+                this.selection = { type: segType, idx: rec.idx };
+                this._updateV2Props(); this.render();
+                try { this.audioInfo.querySelector("input,select")?.focus(); } catch (_) {}
+            }
         });
         el.addEventListener("contextmenu", (e) => {
             e.preventDefault(); e.stopPropagation();
@@ -2438,6 +2642,7 @@ class TimelineEditor {
             const seg = this.audioSegments[idx];
             seen.add(seg.id);
             let rec = this._audDivs.get(seg.id);
+            if (this._virtSkip(rec, seg, idx)) continue;
             if (!rec) {
                 rec = this._makeAudioSegDiv(seg);
                 this._audDivs.set(seg.id, rec);
@@ -2517,6 +2722,7 @@ class TimelineEditor {
             const seg = this.motionSegments[idx];
             seen.add(seg.id);
             let rec = this._vidDivs.get(seg.id);
+            if (this._virtSkip(rec, seg, idx)) continue;
             if (!rec) {
                 rec = this._makeVideoSegDiv(seg);
                 this._vidDivs.set(seg.id, rec);
@@ -2601,6 +2807,7 @@ class TimelineEditor {
                 const mapKey = def.key + ":" + seg.id;
                 seen.add(mapKey);
                 let rec = this._autoDivs.get(mapKey);
+                if (this._virtSkip(rec, seg, idx)) continue;
                 if (!rec) {
                     rec = this._makeAutoSegDiv(seg, def, li);
                     this._autoDivs.set(mapKey, rec);
@@ -2920,6 +3127,9 @@ class TimelineEditor {
         this._stopAudio();
         this._dismissAddMenu();
         try { if (this._onWinKeyDown) window.removeEventListener("keydown", this._onWinKeyDown, true); } catch {}
+        try { if (this._onWinUndoKey) window.removeEventListener("keydown", this._onWinUndoKey, true); } catch {}
+        try { if (this._onWinMouseUp) window.removeEventListener("mouseup", this._onWinMouseUp); } catch {}
+        try { if (this._onWinWheel) window.removeEventListener("wheel", this._onWinWheel, { capture: true }); } catch {}
         try { this._resizeObs?.disconnect(); } catch {}
         if (this.audioCtx) try { this.audioCtx.close(); } catch {}
         this.audioCtx = null;
