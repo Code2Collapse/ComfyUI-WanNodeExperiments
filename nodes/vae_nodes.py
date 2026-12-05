@@ -124,6 +124,39 @@ def _trim_to_source(img, samples):
     return img
 
 
+_LOCK_MASK_TIP = ("Optional: where the colour lock applies. White = fully locked to the reference, black = left as "
+                  "generated (free to relight), grey = partial. Invert a subject mask to keep the plate locked and let "
+                  "the replaced subject change colour. Resized to the frame; one mask frame is used for every frame. "
+                  "Not connected = whole frame locked (same output as before).")
+
+
+def _lock_weight(mask, like):
+    """MASK [B,H,W] / [H,W] -> lock weight [N,H,W,1] matching ``like`` [N,H,W,C] (resized, clamped 0..1).
+    One mask frame is broadcast; a shorter mask repeats its last frame, a longer one is cut to N frames."""
+    import torch.nn.functional as F
+    m = mask
+    if m.dim() == 2:
+        m = m.unsqueeze(0)
+    elif m.dim() == 4:                                  # [B,H,W,1] or [B,1,H,W]
+        m = m[..., 0] if m.shape[-1] == 1 else m[:, 0]
+    m = m.to(device=like.device, dtype=torch.float32)
+    n, h, w = int(like.shape[0]), int(like.shape[1]), int(like.shape[2])
+    if tuple(m.shape[-2:]) != (h, w):
+        m = F.interpolate(m.unsqueeze(1), size=(h, w), mode="bilinear", align_corners=False)[:, 0]
+    if m.shape[0] < n:
+        m = torch.cat([m, m[-1:].expand(n - m.shape[0], h, w)], dim=0)
+    m = m[:n] if m.shape[0] > 1 else m
+    return m.clamp(0.0, 1.0).unsqueeze(-1).to(like.dtype)
+
+
+def _masked_lock(free, locked, mask):
+    """Blend: weight 1 -> ``locked``, weight 0 -> ``free``. ``mask`` None returns ``locked`` untouched."""
+    if mask is None:
+        return locked
+    wgt = _lock_weight(mask, locked)
+    return free.to(locked.dtype) + wgt * (locked - free.to(locked.dtype))
+
+
 # --------------------------------------------------------------------------- #
 # B1 — RefDecoder-style reference-conditioned decode
 # --------------------------------------------------------------------------- #
@@ -292,6 +325,7 @@ class WaveletColorLock:
                 "images": ("IMAGE", {"tooltip": "Pre-decoded video frames to color-lock directly; if omitted, samples and vae are decoded."}),
                 "samples": ("LATENT", {"tooltip": "Latent samples to decode with vae when images is not connected."}),
                 "vae": ("VAE", {"tooltip": "Wan VAE used to decode samples when images is not connected."}),
+                "mask": ("MASK", {"tooltip": _LOCK_MASK_TIP}),
             },
         }
 
@@ -303,7 +337,7 @@ class WaveletColorLock:
     DESCRIPTION = "Lock low-frequency wavelet subbands to a reference (kill tiling seams)."
 
     def lock(self, reference_frame, wavelet_levels, lock_subbands, cache_mode,
-             images=None, samples=None, vae=None):
+             images=None, samples=None, vae=None, mask=None):
         try:
             if images is None:
                 if samples is None or vae is None:
@@ -311,14 +345,18 @@ class WaveletColorLock:
                 images = _as_nhwc(_vae_decode(vae, samples["samples"]))
             ref = reference_frame[0] if reference_frame.dim() == 4 else reference_frame
             out = wavelet_lock(images, ref, levels=wavelet_levels, lock_mode=lock_subbands)
+            if mask is not None:
+                out = _masked_lock(images, out, mask).clamp(0.0, 1.0)
             return (out,)
         except Exception as exc:  # noqa: BLE001
             raise RuntimeError(humanise(exc)) from exc
 
     @classmethod
-    def IS_CHANGED(cls, reference_frame, wavelet_levels, lock_subbands, cache_mode, **kw):
+    def IS_CHANGED(cls, reference_frame, wavelet_levels, lock_subbands, cache_mode, mask=None, **kw):
         h = _tensor_fp(reference_frame)
-        return f"wavelet-{wavelet_levels}-{lock_subbands}-{cache_mode}-{h}"
+        if mask is None:
+            return f"wavelet-{wavelet_levels}-{lock_subbands}-{cache_mode}-{h}"
+        return f"wavelet-{wavelet_levels}-{lock_subbands}-{cache_mode}-{h}-m{_tensor_fp(mask)}"
 
 
 # --------------------------------------------------------------------------- #
@@ -431,6 +469,9 @@ class YUVColorLockDecode:
                 "chroma_blend": ("FLOAT", {"default": 0.7, "min": 0.0, "max": 1.0, "step": 0.01,
                                            "tooltip": "Blend strength toward the reference-matched YCbCr channels. Raising matches the reference more strongly; 0 leaves decoded colors unchanged."}),
             },
+            "optional": {
+                "mask": ("MASK", {"tooltip": _LOCK_MASK_TIP}),
+            },
         }
 
     RETURN_TYPES = ("IMAGE",)
@@ -440,7 +481,7 @@ class YUVColorLockDecode:
     CATEGORY = CAT_VAE
     DESCRIPTION = "Lock luma, colour-match chroma (or vice-versa) in YCbCr space."
 
-    def decode(self, samples, vae, reference_frame, yuv_lock_mode, chroma_blend):
+    def decode(self, samples, vae, reference_frame, yuv_lock_mode, chroma_blend, mask=None):
         try:
             img = _as_nhwc(_vae_decode(vae, samples["samples"]))
             ref = reference_frame[0] if reference_frame.dim() == 4 else reference_frame
@@ -458,14 +499,18 @@ class YUVColorLockDecode:
                 matched_c = color_match(img_ycc[..., 1:3], ref_ycc[..., 1:3], method="reinhard")
                 out[..., 1:3] = (1 - blend) * img_ycc[..., 1:3] + blend * matched_c
 
+            if mask is not None:
+                out = _masked_lock(img_ycc, out, mask)
             return (ycbcr_to_rgb(out),)
         except Exception as exc:  # noqa: BLE001
             raise RuntimeError(humanise(exc)) from exc
 
     @classmethod
-    def IS_CHANGED(cls, samples, vae, reference_frame, yuv_lock_mode, chroma_blend):
+    def IS_CHANGED(cls, samples, vae, reference_frame, yuv_lock_mode, chroma_blend, mask=None, **kw):
         h = _tensor_fp(reference_frame)
-        return f"yuv-{yuv_lock_mode}-{chroma_blend}-{h}"
+        if mask is None:
+            return f"yuv-{yuv_lock_mode}-{chroma_blend}-{h}"
+        return f"yuv-{yuv_lock_mode}-{chroma_blend}-{h}-m{_tensor_fp(mask)}"
 
 
 # --------------------------------------------------------------------------- #
