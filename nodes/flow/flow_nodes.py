@@ -28,9 +28,10 @@ import torch
 from .flow_core import compute_flow, flow_warp, occlusion_mask, flow_to_image, RaftSize
 
 
-def _build_flow(frames: torch.Tensor, size: RaftSize, iters: int, device) -> dict:
-    fwd = compute_flow(frames, size=size, direction="forward", iters=iters, device=device)
-    bwd = compute_flow(frames, size=size, direction="backward", iters=iters, device=device)
+def _build_flow(frames: torch.Tensor, size: RaftSize, iters: int, device, chunk_size: int = 0) -> dict:
+    cs = max(0, int(chunk_size or 0))
+    fwd = compute_flow(frames, size=size, direction="forward", iters=iters, device=device, chunk_size=cs)
+    bwd = compute_flow(frames, size=size, direction="backward", iters=iters, device=device, chunk_size=cs)
     occ_fwd = occlusion_mask(fwd, bwd) if fwd.shape[0] else fwd.new_zeros((0, 1, *frames.shape[1:3]))
     occ_bwd = occlusion_mask(bwd, fwd) if bwd.shape[0] else bwd.new_zeros((0, 1, *frames.shape[1:3]))
     return {"fwd": fwd, "bwd": bwd, "occ_fwd": occ_fwd, "occ_bwd": occ_bwd,
@@ -64,10 +65,15 @@ class WNE_RAFTOpticalFlow:
                 "device": (["auto", "gpu", "cpu"], {"default": "auto",
                     "tooltip": "Compute device for RAFT flow estimation: auto uses the input tensor device, gpu forces CUDA/torch device, cpu runs on host RAM."}),
             },
+            "optional": {
+                "chunk_size": ("INT", {"default": 0, "min": 0, "max": 4096, "step": 1,
+                    "tooltip": "Frame pairs per RAFT call. 0 = all pairs at once (original behaviour, fastest, most memory). "
+                               "Set e.g. 8-16 on long clips to cap peak VRAM/RAM; the flow result is the same, only computed in pieces."}),
+            },
         }
 
     @classmethod
-    def IS_CHANGED(cls, images, model_size, iterations, device):
+    def IS_CHANGED(cls, images, model_size, iterations, device, chunk_size=0):
         import hashlib
         h = hashlib.md5()
         try:
@@ -88,7 +94,7 @@ class WNE_RAFTOpticalFlow:
                 return images.device
         return images.device
 
-    def run(self, images, model_size, iterations, device):
+    def run(self, images, model_size, iterations, device, chunk_size=0):
         if images is None or images.shape[0] < 2:
             empty = {"fwd": images.new_zeros((0, 2, *images.shape[1:3])) if images is not None else torch.zeros(0),
                      "bwd": None, "occ_fwd": None, "occ_bwd": None,
@@ -97,7 +103,7 @@ class WNE_RAFTOpticalFlow:
             prev = images if images is not None else torch.zeros(1, 8, 8, 3)
             return (empty, prev)
         dev = self._pick_device(images, device)
-        flow = _build_flow(images.float().clamp(0, 1), model_size, int(iterations), dev)
+        flow = _build_flow(images.float().clamp(0, 1), model_size, int(iterations), dev, chunk_size)
         preview = flow_to_image(flow["fwd"]).to(images.device) if flow["fwd"].shape[0] else images
         return (flow, preview)
 
@@ -134,11 +140,14 @@ class WNE_FlowTemporalConsistency:
             },
             "optional": {
                 "flow": ("WAN_FLOW", {"tooltip": "Precomputed flow from WNE_RAFTOpticalFlow (skips recompute)."}),
+                "chunk_size": ("INT", {"default": 0, "min": 0, "max": 4096, "step": 1,
+                    "tooltip": "Frame pairs per RAFT call. 0 = all pairs at once (original behaviour, fastest, most memory). "
+                               "Set e.g. 8-16 on long clips to cap peak VRAM/RAM; the flow result is the same, only computed in pieces."}),
             },
         }
 
     @classmethod
-    def IS_CHANGED(cls, images, strength, occlusion_gate, model_size, iterations, flow=None):
+    def IS_CHANGED(cls, images, strength, occlusion_gate, model_size, iterations, flow=None, chunk_size=0):
         import hashlib
         h = hashlib.md5()
         try:
@@ -148,14 +157,14 @@ class WNE_FlowTemporalConsistency:
             pass
         return h.hexdigest()
 
-    def run(self, images, strength, occlusion_gate, model_size, iterations, flow=None):
+    def run(self, images, strength, occlusion_gate, model_size, iterations, flow=None, chunk_size=0):
         if images is None or images.shape[0] < 2 or strength <= 0.0:
             return (images,)
         x = images.float().clamp(0, 1)
         T, H, W, _ = x.shape
         dev = x.device
         if flow is None or flow.get("bwd") is None or flow.get("bwd").shape[0] != T - 1:
-            flow = _build_flow(x, model_size, int(iterations), dev)
+            flow = _build_flow(x, model_size, int(iterations), dev, chunk_size)
         bwd = flow["bwd"].to(dev)                 # bwd[i] = F_{i+1 -> i}
         occ = flow["occ_bwd"].to(dev) if (occlusion_gate and flow.get("occ_bwd") is not None) else None
         if occ is not None and tuple(occ.shape[-2:]) != (H, W):
