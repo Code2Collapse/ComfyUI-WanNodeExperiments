@@ -79,6 +79,7 @@ def compute_flow(
     direction: Literal["forward", "backward"] = "forward",
     iters: int = 12,
     device: torch.device | str | None = None,
+    chunk_size: int = 0,
 ) -> torch.Tensor:
     """Optical flow for an IMAGE batch.
 
@@ -86,6 +87,9 @@ def compute_flow(
         frames: ``[T,H,W,3]`` (ComfyUI IMAGE), 0..1 float.
         direction: ``forward`` = flow t→t+1 ; ``backward`` = flow t+1→t.
         iters: RAFT refinement iterations.
+        chunk_size: frame pairs per RAFT call. ``0`` (default) = all pairs in
+            one call (original behaviour); ``>0`` bounds peak memory on long clips.
+            Pair results are concatenated in order.
 
     Returns:
         flow ``[T-1, 2, H, W]`` in PIXELS, at the input resolution (dx, dy).
@@ -106,8 +110,15 @@ def compute_flow(
     x1, _, _ = _prep_for_raft(img1)
     x2, _, _ = _prep_for_raft(img2)
     model = load_raft(size, dev)
-    flow_list = model(x1, x2, num_flow_updates=int(iters))
-    flow = flow_list[-1]                                   # [T-1,2,th,tw] pixels @ raft res
+    n_pairs = x1.shape[0]
+    cs = int(chunk_size or 0)
+    if cs <= 0 or cs >= n_pairs:
+        flow = model(x1, x2, num_flow_updates=int(iters))[-1]  # [T-1,2,th,tw] pixels @ raft res
+    else:
+        flow = torch.cat([
+            model(x1[i:i + cs], x2[i:i + cs], num_flow_updates=int(iters))[-1]
+            for i in range(0, n_pairs, cs)
+        ], dim=0)
     _, _, th, tw = flow.shape
     if (th, tw) != (h, w):
         flow = F.interpolate(flow, size=(h, w), mode="bilinear", align_corners=False)
