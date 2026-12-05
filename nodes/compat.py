@@ -292,9 +292,14 @@ def _wrapped_optimized_attention(q, k, v, heads, *args, **kwargs):
     # v holds text tokens, so returning it broke the residual add), and the index is the transformer BLOCK when core
     # names it (transformer_options["block_index"], set by core's Wan / LTX / Flux loops) - the same numbers the Kijai
     # fallback passes as slg_layers. The per-call counter is only the fallback for models that do not name blocks.
+    bias_layer = layer
     try:
         topts = kwargs.get("transformer_options") or {}
         block = topts.get("block_index") if isinstance(topts, dict) else None
+        if block is not None:
+            # L9.414: per-layer bias flags (FreeLOC TSA probe) are per transformer BLOCK; the per-call counter
+            # advances twice per Wan block (self + cross), so flag i used to land on block i//2's attention.
+            bias_layer = int(block)
         is_self = qt.dim() >= 2 and kt.dim() >= 2 and qt.shape[-2] == kt.shape[-2]
         if block is not None:
             # equal lengths alone are not enough: a latent with exactly as many tokens as the text (512) made
@@ -314,17 +319,17 @@ def _wrapped_optimized_attention(q, k, v, heads, *args, **kwargs):
         L_q, L_k = int(qt.shape[-2]), int(kt.shape[-2])
         if L_q * L_k * 4 > _BIAS_BUDGET_BYTES:
             try:
-                probe = rows_fn(layer, qt, kt, 0, 1)
+                probe = rows_fn(bias_layer, qt, kt, 0, 1)
             except Exception:  # noqa: BLE001
                 probe = None
             if probe is not None:
-                return _chunked_bias_attention(rows_fn, layer, q, k, v, heads, L_q, L_k, args, kwargs)
+                return _chunked_bias_attention(rows_fn, bias_layer, q, k, v, heads, L_q, L_k, args, kwargs)
 
     # Additive logit bias (UltraViCo decay / T5 amplification). Modifiers read tensors, never containers (on core
     # 0.39+ q.dim() raised on the container, the error was swallowed and the modifier silently did nothing).
     bias = None
     try:
-        bias = mod.bias(layer, qt, kt)
+        bias = mod.bias(bias_layer, qt, kt)
     except Exception:  # noqa: BLE001
         bias = None
 
