@@ -390,6 +390,12 @@ function _ensureWdStyles() {
    behind opaque DOM segments). */
 .wd-dom-playhead{position:absolute;top:0;bottom:0;width:1.5px;background:var(--c2c-pink);
   pointer-events:none;z-index:3;}
+.wd-hscroll{position:absolute;right:0;bottom:0;height:7px;z-index:7;display:none;
+  background:rgba(0,0,0,.35);border-radius:4px;cursor:pointer;}
+.wd-hscroll-thumb{position:absolute;top:1px;bottom:1px;min-width:12px;border-radius:3px;
+  background:var(--c2c-surface2,#6c7086);opacity:.85;cursor:grab;}
+.wd-hscroll-thumb:hover{opacity:1;background:var(--c2c-fg,#cdd6f4);}
+.wd-menu-btn .k{margin-left:auto;padding-left:14px;font:10px ui-monospace,monospace;color:var(--c2c-dim);}
 `;
     document.head.appendChild(el);
 }
@@ -583,6 +589,34 @@ class TimelineEditor {
         sg.style.cssText = "position:absolute;width:1px;pointer-events:none;display:none;z-index:6;";
         wrap.appendChild(sg);
         this.domSnapGuide = sg;
+        // L7.137: visible horizontal scrollbar (only while zoomed in). Thin
+        // overlay strip on the lanes' bottom edge; drag the thumb or click the
+        // track to scroll.
+        const hs = document.createElement("div");
+        hs.className = "wd-hscroll";
+        hs.style.left = LANE_X0 + "px";
+        const hsThumb = document.createElement("div");
+        hsThumb.className = "wd-hscroll-thumb";
+        hs.appendChild(hsThumb);
+        wrap.appendChild(hs);
+        this.hScroll = hs; this.hScrollThumb = hsThumb;
+        hs.addEventListener("pointerdown", (e) => {
+            e.preventDefault(); e.stopPropagation();
+            const r = hs.getBoundingClientRect();
+            const fpp = this.visualDurFrames / Math.max(1, r.width);   // frames per screen px
+            if (e.target !== hsThumb) {
+                const tr = hsThumb.getBoundingClientRect();
+                this.scrollBy((e.clientX < tr.left ? -1 : 1) * this._visibleFrames() * 0.9);
+                return;
+            }
+            const x0 = e.clientX, s0 = this.scrollFrames || 0;
+            try { hsThumb.setPointerCapture(e.pointerId); } catch (_) {}
+            const mv = (ev) => { this.scrollFrames = s0 + (ev.clientX - x0) * fpp; this._clampScroll(); this._renderRaf(); };
+            const up = () => { hsThumb.removeEventListener("pointermove", mv); hsThumb.removeEventListener("pointerup", up); hsThumb.removeEventListener("pointercancel", up); };
+            hsThumb.addEventListener("pointermove", mv);
+            hsThumb.addEventListener("pointerup", up);
+            hsThumb.addEventListener("pointercancel", up);
+        });
         root.appendChild(wrap);
         this.cvsWrap = wrap;
 
@@ -750,6 +784,14 @@ class TimelineEditor {
         this.btnZoomIn.onclick   = () => this.setZoom(this.zoom * 1.4);
         this.btnZoomOut.onclick  = () => this.setZoom(this.zoom / 1.4);
         this.btnFit.onclick      = () => this.setZoom(1.0);
+        // L7.137: NLE keys (Space/S/D/I/O/X/arrows...) are bound to the canvas,
+        // so clicking a toolbar button or a sidebar toggle used to leave them
+        // dead. After any button click inside the timeline, hand focus back to
+        // the canvas (text fields keep their focus).
+        this.container.addEventListener("click", (e) => {
+            if (!e.target?.closest?.("button,[role=button]")) return;
+            try { this.cvs.focus({ preventScroll: true }); } catch (_) {}
+        }, true);   // capture: the sidebar eye stops click propagation
 
         this.fileImg.onchange = async () => {
             for (const f of this.fileImg.files) await this.addImageSegmentFromFile(f);
@@ -1860,24 +1902,39 @@ class TimelineEditor {
     _showContextMenu(x, y, items) {
         const old = document.getElementById("__wd_ctx");
         if (old) old.remove();
+        // L7.137: same .wd-menu look as the "+" add menu, with a glyph column,
+        // a separator before Delete and the keyboard shortcut on the right.
         const m = document.createElement("div");
         m.id = "__wd_ctx";
-        m.style.cssText = `
-            position:fixed;left:${x}px;top:${y}px;z-index: var(--c2c-z-popover, 9000);
-            background:var(--c2c-bg);color:var(--c2c-fg);border:1px solid var(--c2c-surface1);
-            border-radius:4px;padding:4px;font:11px system-ui;min-width:140px;
-            box-shadow:0 4px 16px rgba(0,0,0,0.5);
-        `;
+        m.className = "wd-menu";
+        m.style.minWidth = "170px";
+        const KEYS = { "Copy": "Ctrl+C", "Paste": "Ctrl+V", "Split at playhead": "S", "Delete": "Del" };
+        const GLYPHS = { "Copy": "⧉", "Paste": "📋", "Split at playhead": "✂", "Delete": "🗑" };
         for (const it of items) {
-            const row = document.createElement("div");
-            row.textContent = it.label;
-            row.style.cssText = "padding:5px 10px;cursor:pointer;border-radius:3px;";
-            row.onmouseenter = () => row.style.background = "var(--c2c-surface0)";
-            row.onmouseleave = () => row.style.background = "transparent";
+            let label = it.label, glyph = GLYPHS[label] || "";
+            const lead = /^(\+|🎥|🎲)\s*/u.exec(label);
+            if (lead) { glyph = lead[1]; label = label.slice(lead[0].length); }
+            if (it.label === "Delete" && m.children.length) {
+                const sep = document.createElement("div"); sep.className = "wd-menu-sep"; m.appendChild(sep);
+            }
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "wd-menu-btn";
+            const g = document.createElement("span"); g.className = "g"; g.textContent = glyph;
+            row.appendChild(g);
+            row.appendChild(document.createTextNode(label));
+            if (KEYS[it.label]) {
+                const k = document.createElement("span"); k.className = "k"; k.textContent = KEYS[it.label];
+                row.appendChild(k);
+            }
             row.onclick = () => { m.remove(); it.action(); };
             m.appendChild(row);
         }
         document.body.appendChild(m);
+        // Clamp to the viewport (same rule as the add menu).
+        const r = m.getBoundingClientRect(), vw = window.innerWidth, vh = window.innerHeight;
+        m.style.left = Math.max(6, Math.min(x, vw - r.width - 6)) + "px";
+        m.style.top = Math.max(6, Math.min(y, vh - r.height - 6)) + "px";
         const dismiss = (ev) => {
             if (!m.contains(ev.target)) { m.remove(); document.removeEventListener("mousedown", dismiss); }
         };
@@ -2276,6 +2333,15 @@ class TimelineEditor {
         this._syncSegLayerAudio();
         this._syncSegLayerVideo();
         this._syncSegLayerAuto();
+        if (this.hScroll) {
+            const on = this.zoom > 1.001;
+            this.hScroll.style.display = on ? "block" : "none";
+            if (on) {
+                const d = Math.max(1, this.visualDurFrames);
+                this.hScrollThumb.style.left = (100 * (this.scrollFrames || 0) / d) + "%";
+                this.hScrollThumb.style.width = Math.max(2, 100 * this._visibleFrames() / d) + "%";
+            }
+        }
         // Playhead — canvas line (under the DOM segs) + DOM line (above them).
         this._drawPlayhead(ctx, cssH);
         if (this.domSnapGuide) {
