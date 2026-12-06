@@ -146,7 +146,7 @@ class WanDirectorInspector:
 
         # track programs (lora / camera / seed / pose / everanimate)
         track_counts = []
-        for key in ("lora", "camera", "seed", "pose"):
+        for key in ("lora", "camera", "seed", "pose", "control"):
             n = len(tracks.get(key, []) or []) if isinstance(tracks, dict) else 0
             if n:
                 track_counts.append(f"{key}×{n}")
@@ -169,7 +169,8 @@ class WanDirectorInspector:
         twarns = meta.get("track_warnings", []) or []
         if warns or twarns:
             lines.append("── warnings ───────────────────────────────────────")
-            for w in (list(warns) + list(twarns))[:20]:
+            # info.warnings already carries the track warnings: de-duplicate, keep order
+            for w in list(dict.fromkeys(list(warns) + list(twarns)))[:20]:
                 lines.append(f"  • {w}")
 
         summary = "\n".join(lines)

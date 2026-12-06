@@ -198,6 +198,14 @@ VARIANT_KEYS: list[str] = list(VARIANT_TABLE)
 
 # ── Tensor helpers ───────────────────────────────────────────────────
 
+def _seg_start(seg: Any) -> int:
+    """Start frame of a timeline clip; missing / null (JS NaN serialises as null) / bad -> 0."""
+    try:
+        return int(seg.get("start", 0) or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
 def _snap(val: int, div: int) -> int:
     return max(div, (val // div) * div)
 
@@ -367,8 +375,8 @@ def _build_control_video(timeline_data_str: str, duration_frames: int,
     except Exception:                                            # noqa: BLE001
         return None
     segs = [s for s in segs
-            if (s.get("videoFile") or s.get("imageFile"))
-            and int(s.get("start", 0)) < duration_frames]
+            if isinstance(s, dict) and (s.get("videoFile") or s.get("imageFile"))
+            and _seg_start(s) < duration_frames]
     if not segs:
         return None
     try:
@@ -389,7 +397,7 @@ def _build_control_video(timeline_data_str: str, duration_frames: int,
         fp = os.path.join(folder_paths.get_input_directory(), fname)
         if not os.path.exists(fp):
             continue
-        start  = int(seg.get("start", 0))
+        start  = _seg_start(seg)
         length = max(1, int(seg.get("length", 1)))
         trim   = int(seg.get("trimStart", 0))
         frames = []
@@ -1446,6 +1454,7 @@ class WanDirectorC2C:
         # excluded from the build entirely — same semantics as LTX Director's
         # toggleable tracks. Keys mirror the JS: image/audio/video + v2 keys.
         _muted = tdata.get("trackMuted") or {}
+        _timeline_eff = timeline_data      # what the audio / control-video builders parse
         if isinstance(_muted, dict) and any(_muted.values()):
             _mute_map = {"image": "segments", "audio": "audioSegments", "video": "motionSegments"}
             for _mk, _arr_key in _mute_map.items():
@@ -1456,6 +1465,9 @@ class WanDirectorC2C:
                 if _muted.get(_tk):
                     tdata[_tk] = []
                     warnings.append(f"track '{_tk}' muted in timeline; skipped.")
+            # L9.03: the builders re-parse the string; give them the muted view or muted
+            # audio / control-video clips were still mixed / assembled.
+            _timeline_eff = json.dumps(tdata)
 
         # Compile + validate the four v2 tracks. Each compiler returns
         # (normalised_list, per_track_warnings) and never raises.
@@ -1470,10 +1482,10 @@ class WanDirectorC2C:
 
         img_segs = sorted(
             [s for s in tdata.get("segments", [])
-             if s.get("type", "image") == "image"
+             if isinstance(s, dict) and s.get("type", "image") == "image"
              and (s.get("imageFile") or s.get("imageB64"))
-             and int(s.get("start", 0)) < duration_frames],
-            key=lambda s: s.get("start", 0),
+             and _seg_start(s) < duration_frames],
+            key=_seg_start,
         )
 
         # Resolve output dimensions: prefer user override; else first image.
@@ -1518,7 +1530,7 @@ class WanDirectorC2C:
 
         # ── Audio mix ────────────────────────────────────────────────
         audio_out = _build_combined_audio(
-            timeline_data, int(duration_frames), float(frame_rate), audio_target,
+            _timeline_eff, int(duration_frames), float(frame_rate), audio_target,
         )
 
         # ── Control-Video track → control_video (Wan-Fun Control / VACE) ─
@@ -1528,7 +1540,7 @@ class WanDirectorC2C:
         out_control_video = control_video
         if vcfg.get("control_video"):
             try:
-                _cv = _build_control_video(timeline_data, int(duration_frames), out_w, out_h)
+                _cv = _build_control_video(_timeline_eff, int(duration_frames), out_w, out_h)
                 if _cv is not None:
                     out_control_video = _cv
                     warnings.append(f"Control-Video track assembled ({_cv.shape[0]} frames).")
