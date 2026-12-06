@@ -39,6 +39,29 @@ log = logging.getLogger("WanNodeExperiments")
 
 _ATTN = ["auto", "sdpa", "eager", "flash_attention_2"]
 _DTYPES = {"auto": None, "bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}
+_DEVICES = ("cpu", "text_encoder_device")
+
+
+def _placement(dtype: str, device: str = "cpu"):
+    """(torch.device, compute dtype) for the loader. L7.136 (5).
+
+    device "cpu" keeps the legacy rule bit-for-bit (auto = bf16 whenever CUDA exists, even though the model stays on
+    the CPU). "text_encoder_device" asks comfy.model_management for the device and picks auto dtype FOR that device:
+    fp32 on CPU, bf16 on a GPU that supports it, else fp16.
+    """
+    if device != "text_encoder_device":
+        return torch.device("cpu"), (_DTYPES[dtype] or (torch.bfloat16 if torch.cuda.is_available() else torch.float32))
+    import comfy.model_management as mm
+    dev = torch.device(mm.text_encoder_device())
+    if _DTYPES[dtype] is not None:
+        return dev, _DTYPES[dtype]
+    if dev.type == "cpu":
+        return dev, torch.float32
+    try:
+        bf16 = bool(mm.should_use_bf16(dev))
+    except Exception:  # noqa: BLE001
+        bf16 = False
+    return dev, (torch.bfloat16 if bf16 else torch.float16)
 
 
 def _encoder_files():
@@ -197,6 +220,12 @@ class WanT5GemmaLoader:
                                            "tooltip": "Let the loader fetch the tokenizer from Hugging Face when it "
                                                       "is not next to the model and not in the cache. Off: nothing "
                                                       "is downloaded and the error says what is missing."}),
+            # L7.136 (5): appended last; "cpu" = the old placement (model stays on the CPU, auto dtype as before)
+            "device": (list(_DEVICES), {"default": "cpu",
+                                        "tooltip": "cpu = keep the encoder on the CPU (old behaviour; note that auto "
+                                                   "dtype then still picks bf16 when CUDA exists). text_encoder_device "
+                                                   "= ComfyUI's text-encoder device (model_management), with auto "
+                                                   "dtype bf16/fp16 on GPU and fp32 on CPU."}),
         }}
 
     RETURN_TYPES = ("T5GEMMA_ENCODER",)
@@ -206,11 +235,11 @@ class WanT5GemmaLoader:
     CATEGORY = "WanNodeExperiments/TextEncoders"
     DESCRIPTION = "Load a converted T5Gemma encoder (safetensors or GGUF Q8_0) with selectable attention backend."
 
-    def load(self, model_file, attention_backend, dtype, allow_download=False):
+    def load(self, model_file, attention_backend, dtype, allow_download=False, device="cpu"):
         with allow_downloads(bool(allow_download)):
-            return self._load(model_file, attention_backend, dtype)
+            return self._load(model_file, attention_backend, dtype, device)
 
-    def _load(self, model_file, attention_backend, dtype):
+    def _load(self, model_file, attention_backend, dtype, device="cpu"):
         if model_file.startswith("<"):
             raise RuntimeError(
                 "No converted T5Gemma encoder files in models/text_encoders — run "
@@ -219,11 +248,13 @@ class WanT5GemmaLoader:
         path = folder_paths.get_full_path("text_encoders", model_file)
         if not path:
             raise RuntimeError(f"{model_file} vanished from models/text_encoders.")
-        compute = _DTYPES[dtype] or (torch.bfloat16 if torch.cuda.is_available() else torch.float32)
+        dev, compute = _placement(dtype, device)
         reader = read_gguf if path.lower().endswith(".gguf") else read_safetensors
         sd, cfg_json, repo = reader(path, compute)
         model = build_encoder(sd, cfg_json, attention_backend)
         model.to(compute)
+        if dev.type != "cpu":
+            model.to(dev)
         tokenizer = _find_tokenizer(path, repo)
         log.info("[WanNodeExperiments] T5Gemma encoder loaded: %s (%s, %s)",
                  model_file, attention_backend, compute)
@@ -231,13 +262,14 @@ class WanT5GemmaLoader:
                  "name": model_file},)
 
     @classmethod
-    def IS_CHANGED(cls, model_file, attention_backend, dtype, allow_download=False):  # L7.100: not part of the fingerprint
+    def IS_CHANGED(cls, model_file, attention_backend, dtype, allow_download=False, device="cpu"):  # L7.100: not part of the fingerprint
         try:
             import folder_paths
             p = folder_paths.get_full_path("text_encoders", model_file)
-            return f"{model_file}-{attention_backend}-{dtype}-{os.path.getmtime(p) if p else 0}"
+            sig = f"{model_file}-{attention_backend}-{dtype}-{os.path.getmtime(p) if p else 0}"
         except Exception:  # noqa: BLE001
-            return f"{model_file}-{attention_backend}-{dtype}"
+            sig = f"{model_file}-{attention_backend}-{dtype}"
+        return sig if device == "cpu" else f"{sig}-{device}"
 
 
 class WanT5GemmaTextEncode:
@@ -277,8 +309,11 @@ class WanT5GemmaTextEncode:
         mask = enc.get("attention_mask")
         pooled = ((hidden * mask.unsqueeze(-1)).sum(1) / mask.sum(1, keepdim=True).clamp(min=1)) \
             if mask is not None else hidden.mean(1)
-        cond = [[hidden.float(), {"pooled_output": pooled.float(),
-                                  "attention_mask": mask}]]
+        # L7.136 (5): a GPU-placed encoder hands back CPU tensors like every core text encoder (no-op on CPU)
+        if mask is not None:
+            mask = mask.cpu()
+        cond = [[hidden.float().cpu(), {"pooled_output": pooled.float().cpu(),
+                                        "attention_mask": mask}]]
         info = (f"{t5gemma['name']}: {hidden.shape[1]} tokens → hidden {tuple(hidden.shape)} "
                 f"({t5gemma['dtype']})")
         return (cond, info)

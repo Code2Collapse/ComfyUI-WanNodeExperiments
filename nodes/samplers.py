@@ -392,10 +392,17 @@ class _TSAModifier:
     training-free realization of FreeLOC's TSA for context-length OOD.
     """
 
-    def __init__(self, local=512, stride=4, layer_flags=None):
+    def __init__(self, local=512, stride=4, layer_flags=None, tokens_per_frame=None, d1=None, d2=None, alpha=4.0):
         self.local = max(1, int(local))
         self.stride = max(2, int(stride))
         self.layer_flags = layer_flags  # optional per-layer enable list
+        # L7.136 (6): paper mode (arXiv:2603.25209 Eq. 4) - tiers in LATENT FRAMES: dense |i-j| < D1, frame 0 a sink,
+        # striped D1 <= |i-j| < D2 keeps spatial tokens |k-l| < Ds with Ds = floor(n*D1 / (alpha*(D2-D1))), pruned
+        # beyond. tokens_per_frame None = the legacy token-distance + stride mask, unchanged.
+        self.tpf = int(tokens_per_frame) if tokens_per_frame else None
+        self.d1 = max(1, int(d1)) if d1 else 8
+        self.d2 = max(self.d1 + 1, int(d2)) if d2 else self.d1 * 2
+        self.alpha = max(1e-6, float(alpha))
 
     def skip(self, layer_idx):
         return False
@@ -412,6 +419,18 @@ class _TSAModifier:
         if q.dim() < 2 or k.dim() < 2:
             return None
         q_len, k_len = q.shape[-2], k.shape[-2]
+        if self.tpf is not None:
+            if q_len != k_len or k_len % self.tpf:
+                return None  # not the video self-attention
+            n = self.tpf
+            ds = int(math.floor(n * self.d1 / (self.alpha * (self.d2 - self.d1))))
+            ti = torch.arange(r0, r1, device=q.device).view(-1, 1)
+            tj = torch.arange(k_len, device=q.device).view(1, -1)
+            fd = (ti // n - tj // n).abs()
+            keep = (fd < self.d1) | ((tj // n) == 0) | ((fd < self.d2) & ((ti % n - tj % n).abs() < ds))
+            bias = torch.zeros(r1 - r0, k_len, device=q.device, dtype=q.dtype)
+            bias[~keep] = float("-inf")
+            return bias
         if q_len != k_len or k_len <= self.local:
             return None
         device = q.device
@@ -457,6 +476,17 @@ class FreeLOCCorrection:
                                          "tooltip": "Token distance kept dense in Tiered Sparse Attention. Raising retains more nearby context; lowering increases sparsity."}),
                 "sparse_stride": ("INT", {"default": 4, "min": 2, "max": 64,
                                           "tooltip": "Key stride kept outside the local window. Raising makes distant attention sparser; lowering retains more distant tokens."}),
+                # L7.136 (6): appended last; "tokens" = the legacy mask above (default, unchanged)
+                "tsa_unit": (["tokens", "paper_frames"], {"default": "tokens",
+                    "tooltip": "tokens = legacy mask (local_window tokens + sparse_stride). paper_frames = FreeLOC Eq. 4 "
+                               "in latent frames: dense below D1, frame 0 a sink, spatial strips up to D2, pruned beyond "
+                               "(experimental; latent-frame reading of the paper's frames is an assumption)."}),
+                "tsa_d1": ("INT", {"default": 8, "min": 1, "max": 1024,
+                    "tooltip": "paper_frames: dense window D1 in latent frames (paper: 8 for Wan2.1)."}),
+                "tsa_d2": ("INT", {"default": 16, "min": 2, "max": 4096,
+                    "tooltip": "paper_frames: striped tier ends at D2 latent frames (paper: 16 for 2x, 24 for 4x on Wan2.1)."}),
+                "tsa_alpha": ("FLOAT", {"default": 4.0, "min": 0.1, "max": 64.0, "step": 0.1,
+                    "tooltip": "paper_frames: alpha in Ds = floor(n*D1 / (alpha*(D2-D1))) (paper: 4)."}),
             },
         }
 
@@ -467,7 +497,8 @@ class FreeLOCCorrection:
     CATEGORY = CAT_LONG
     DESCRIPTION = "FreeLOC VRPR + tiered sparse attention for long video."
 
-    def patch(self, model, enable_vrpr, enable_tsa, probe_calibration_path, local_window=512, sparse_stride=4):
+    def patch(self, model, enable_vrpr, enable_tsa, probe_calibration_path, local_window=512, sparse_stride=4,
+              tsa_unit="tokens", tsa_d1=8, tsa_d2=16, tsa_alpha=4.0):
         try:
             m = compat.clone_model(model)
             layer_flags = None
@@ -490,7 +521,13 @@ class FreeLOCCorrection:
                 modifier = _TSAModifier(local_window, sparse_stride, layer_flags)
 
                 def unet_wrapper(apply_model, args):
-                    with compat.attention_modifier(modifier):
+                    mod = modifier
+                    x = args.get("input")
+                    if tsa_unit == "paper_frames" and torch.is_tensor(x) and x.dim() == 5:
+                        tpf = math.ceil(x.shape[-2] / 2) * math.ceil(x.shape[-1] / 2)   # Wan patch_size (1, 2, 2)
+                        mod = _TSAModifier(local_window, sparse_stride, layer_flags, tokens_per_frame=tpf,
+                                           d1=tsa_d1, d2=tsa_d2, alpha=tsa_alpha)
+                    with compat.attention_modifier(mod):
                         return apply_model(args["input"], args["timestep"], **args["c"])
 
                 compat.set_unet_wrapper(m, unet_wrapper)
@@ -501,6 +538,8 @@ class FreeLOCCorrection:
     @classmethod
     def IS_CHANGED(cls, enable_vrpr, enable_tsa, probe_calibration_path, **kw):
         sig = f"freeloc-{enable_vrpr}-{enable_tsa}-{probe_calibration_path}"
+        if kw.get("tsa_unit", "tokens") != "tokens":
+            sig += f"-{kw['tsa_unit']}-{kw.get('tsa_d1', 8)}-{kw.get('tsa_d2', 16)}-{kw.get('tsa_alpha', 4.0)}"
         if probe_calibration_path and os.path.exists(probe_calibration_path):
             sig += f"-{os.path.getmtime(probe_calibration_path)}"
         return sig

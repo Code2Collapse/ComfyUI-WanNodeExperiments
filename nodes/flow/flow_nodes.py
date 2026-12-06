@@ -143,11 +143,17 @@ class WNE_FlowTemporalConsistency:
                 "chunk_size": ("INT", {"default": 0, "min": 0, "max": 4096, "step": 1,
                     "tooltip": "Frame pairs per RAFT call. 0 = all pairs at once (original behaviour, fastest, most memory). "
                                "Set e.g. 8-16 on long clips to cap peak VRAM/RAM; the flow result is the same, only computed in pieces."}),
+                # L7.136 (4): appended last; auto = the frames' device (old behaviour)
+                "device": (["auto", "gpu", "cpu"], {"default": "auto",
+                    "tooltip": "Device for the internal RAFT run (ignored when flow is connected): auto uses the input "
+                               "tensor device, gpu uses ComfyUI's torch device, cpu runs on host RAM. The blend runs on "
+                               "the frames' device."}),
             },
         }
 
     @classmethod
-    def IS_CHANGED(cls, images, strength, occlusion_gate, model_size, iterations, flow=None, chunk_size=0):
+    def IS_CHANGED(cls, images, strength, occlusion_gate, model_size, iterations, flow=None, chunk_size=0,
+                   device="auto"):
         import hashlib
         h = hashlib.md5()
         try:
@@ -157,14 +163,15 @@ class WNE_FlowTemporalConsistency:
             pass
         return h.hexdigest()
 
-    def run(self, images, strength, occlusion_gate, model_size, iterations, flow=None, chunk_size=0):
+    def run(self, images, strength, occlusion_gate, model_size, iterations, flow=None, chunk_size=0, device="auto"):
         if images is None or images.shape[0] < 2 or strength <= 0.0:
             return (images,)
         x = images.float().clamp(0, 1)
         T, H, W, _ = x.shape
         dev = x.device
         if flow is None or flow.get("bwd") is None or flow.get("bwd").shape[0] != T - 1:
-            flow = _build_flow(x, model_size, int(iterations), dev, chunk_size)
+            flow = _build_flow(x, model_size, int(iterations),
+                               WNE_RAFTOpticalFlow._pick_device(None, x, device), chunk_size)
         bwd = flow["bwd"].to(dev)                 # bwd[i] = F_{i+1 -> i}
         occ = flow["occ_bwd"].to(dev) if (occlusion_gate and flow.get("occ_bwd") is not None) else None
         if occ is not None and tuple(occ.shape[-2:]) != (H, W):

@@ -88,6 +88,18 @@ def _wav_to_audio(path, fallback_sr):
     return {"waveform": w.unsqueeze(0), "sample_rate": int(sr or fallback_sr)}
 
 
+def _stack_padded(waves):
+    """Concatenate [1, C, S] waveforms along the batch axis, zero-padding channels/samples to the largest."""
+    c = max(w.shape[1] for w in waves)
+    n = max(w.shape[2] for w in waves)
+    out = []
+    for w in waves:
+        if w.shape[1] != c or w.shape[2] != n:
+            w = torch.nn.functional.pad(w, (0, n - w.shape[2], 0, c - w.shape[1]))
+        out.append(w)
+    return torch.cat(out, dim=0)
+
+
 class WNE_AdvancedAudioSeparator:
     """Isolate vocals with selectable state-of-the-art separation backends."""
 
@@ -129,6 +141,31 @@ class WNE_AdvancedAudioSeparator:
     def separate(self, audio, model, msr_hifi_restore, unique_id=None):
         sr = int(audio.get("sample_rate", 44100))
         _progress(unique_id, "separate", 0.02, f"loading {model}")
+        wave = audio["waveform"]
+        # L7.136 (7): every batch item is separated (the wav round trip only holds one clip, so the old
+        # path silently returned item 0 alone). Batch size 1 takes exactly the old single-clip path.
+        if wave.ndim == 3 and wave.shape[0] > 1:
+            vs, ins = [], []
+            for b in range(wave.shape[0]):
+                vb, ib = self._separate_one({"waveform": wave[b:b + 1], "sample_rate": sr},
+                                            model, sr, unique_id)
+                vs.append(vb)
+                ins.append(ib)
+            v = {"waveform": _stack_padded([x["waveform"] for x in vs]), "sample_rate": vs[0]["sample_rate"]}
+            i = {"waveform": _stack_padded([x["waveform"] for x in ins]), "sample_rate": ins[0]["sample_rate"]}
+        else:
+            v, i = self._separate_one(audio, model, sr, unique_id)
+
+        note = f"model={model}"
+        if wave.ndim == 3 and wave.shape[0] > 1:
+            note += f" · batch={wave.shape[0]}"
+        if msr_hifi_restore:
+            v, restored, why = self._hifi_restore(v)
+            note += " · hifi++ restored" if restored else f" · hifi++ SKIPPED ({why})"
+        _progress(unique_id, "done", 1.0, "separation complete")
+        return (v, i, note)
+
+    def _separate_one(self, audio, model, sr, unique_id):
         with tempfile.TemporaryDirectory(prefix="wne_sep_") as td:
             mix = os.path.join(td, "mix.wav")
             _audio_to_wav(audio, mix)
@@ -141,13 +178,7 @@ class WNE_AdvancedAudioSeparator:
             v = _wav_to_audio(vocals, sr)
             i = _wav_to_audio(inst, sr) if inst else {"waveform": torch.zeros_like(v["waveform"]),
                                                       "sample_rate": v["sample_rate"]}
-
-        note = f"model={model}"
-        if msr_hifi_restore:
-            v, restored, why = self._hifi_restore(v)
-            note += " · hifi++ restored" if restored else f" · hifi++ SKIPPED ({why})"
-        _progress(unique_id, "done", 1.0, "separation complete")
-        return (v, i, note)
+        return v, i
 
     # ── backends (all real, all guarded) ──────────────────────────────
     def _run_audio_separator(self, model, mix_path, out_dir, node_id):
