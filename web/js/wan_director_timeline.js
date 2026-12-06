@@ -1204,7 +1204,7 @@ class TimelineEditor {
         // Try to place at the end of the existing segments, else fall back to 0.
         const arr = this._segArr(track);
         let cursor = 0;
-        for (const s of arr.sort((a, b) => a.start - b.start)) {
+        for (const s of [...arr].sort((a, b) => a.start - b.start)) {
             cursor = Math.max(cursor, s.start + s.length);
         }
         return cursor;

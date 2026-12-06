@@ -251,7 +251,9 @@ def _resize_image(t: torch.Tensor, tw: int, th: int, method: str, div: int) -> t
         out.paste(inner, ((tw - nw) // 2, (th - nh) // 2))
     elif method == "crop":
         r = max(tw / sw, th / sh)
-        nw, nh = int(sw * r), int(sh * r)
+        # round + clamp: int() truncation could leave the cover image 1px short of the
+        # target, and crop() past the edge pads a black column/row (L9.03).
+        nw, nh = max(tw, int(round(sw * r))), max(th, int(round(sh * r)))
         inner = pil.resize((nw, nh), _Pil.LANCZOS)
         l, top = (nw - tw) // 2, (nh - th) // 2
         out = inner.crop((l, top, l + tw, top + th))
@@ -344,7 +346,10 @@ def _build_combined_audio(timeline_data_str: str, duration_frames: int,
                 continue
             clip = wave[:, s0:s1]
             d0 = int(start / max(1e-3, frame_rate) * sr)
-            if d0 >= out.shape[1]:
+            if d0 < 0:                                           # clip starts before t=0:
+                clip = clip[:, -d0:]                             # drop the head, place at 0
+                d0 = 0
+            if d0 >= out.shape[1] or clip.shape[1] == 0:
                 continue
             d1 = min(out.shape[1], d0 + clip.shape[1])
             out[:, d0:d1] += clip[:, : d1 - d0]
