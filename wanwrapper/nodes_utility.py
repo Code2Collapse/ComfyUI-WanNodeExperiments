@@ -133,6 +133,10 @@ class WanVideoVACEStartToEndFrame:
                 padding = torch.ones((num_frames - control_images.shape[0], control_images.shape[1], control_images.shape[2], control_images.shape[3]), device=control_images.device) * empty_frame_level
                 control_images = torch.cat([control_images, padding], dim=0)
             return (control_images.cpu().float(), torch.zeros_like(control_images[:, :, :, 0]).cpu().float())
+        if start_image is None and end_image is None:
+            raise ValueError(
+                "WanVideo VACE Start To End Frame: connect at least one of 'start_image', 'end_image' or "
+                "'control_images'; with none of them there is nothing to build the VACE frame sequence from.")
         B, H, W, C = start_image.shape if start_image is not None else end_image.shape
         device = start_image.device if start_image is not None else end_image.device
 
@@ -376,6 +380,19 @@ class WanVideoLatentReScale:
         samples = samples.copy()
         latents = samples["samples"]
 
+        if not torch.is_tensor(latents) or latents.ndim not in (4, 5):
+            raise ValueError(
+                "WanVideo LatentReScale: 'samples' must be a Wan latent shaped (B, C, T, H, W) or (B, C, H, W); "
+                f"got {getattr(latents, 'shape', type(latents).__name__)}. Connect a Wan latent (for example from "
+                "EmptyHunyuanLatentVideo / Wan22ImageToVideoLatent or a WanVideo sampler) to 'samples'.")
+        if latents.shape[1] not in (16, 48):
+            raise ValueError(
+                f"WanVideo LatentReScale: the latent has {latents.shape[1]} channels, but this node only knows the Wan "
+                "2.1 (16-channel) and Wan 2.2 (48-channel) VAE statistics. A 4-channel latent comes from an SD/SDXL "
+                "node such as EmptyLatentImage; connect a Wan latent instead (for example EmptyHunyuanLatentVideo for "
+                "16 channels or Wan22ImageToVideoLatent for 48 channels).")
+        stat_shape = (1, latents.shape[1]) + (1,) * (latents.ndim - 2)
+
         if latents.shape[1] == 48:
             mean = [
                     -0.2289, -0.0052, -0.1323, -0.2339, -0.2799, 0.0174, 0.1838, 0.1557,
@@ -402,9 +419,9 @@ class WanVideoLatentReScale:
                 2.8184, 1.4541, 2.3275, 2.6558, 1.2196, 1.7708, 2.6052, 2.0743,
                 3.2687, 2.1526, 2.8652, 1.5579, 1.6382, 1.1253, 2.8251, 1.9160
             ]
-        mean = torch.tensor(mean).view(1, latents.shape[1], 1, 1, 1)
-        std = torch.tensor(std).view(1, latents.shape[1], 1, 1, 1)
-        inv_std = (1.0 / std).view(1, latents.shape[1], 1, 1, 1)
+        mean = torch.tensor(mean).view(stat_shape)
+        std = torch.tensor(std).view(stat_shape)
+        inv_std = (1.0 / std).view(stat_shape)
         if direction == "comfy_to_wrapper":
             latents = (latents - mean.to(latents)) * inv_std.to(latents)
         elif direction == "wrapper_to_comfy":
@@ -488,7 +505,12 @@ class WanVideoPassImagesFromSamples:
     DESCRIPTION = "Gets possible already decoded images from the samples dictionary, used with Multi/InfiniteTalk sampling"
 
     def decode(self, samples):
-        video = samples.get("video", None)
+        video = samples.get("video", None) if isinstance(samples, dict) else None
+        if video is None:
+            raise ValueError(
+                "WanVideo Pass Images From Samples: the connected latent carries no decoded 'video' frames. "
+                "Connect the 'samples' output of a WanVideo sampler that decodes during sampling "
+                "(MultiTalk / InfiniteTalk long-video mode); for an ordinary latent use WanVideo Decode instead.")
         video.clamp_(-1.0, 1.0)
         video.add_(1.0).div_(2.0)
         return video.cpu().float(), samples.get("output_path", "")

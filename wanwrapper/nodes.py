@@ -964,6 +964,12 @@ class WanVideoSVIProEmbeds:
 
         anchor_latent = anchor_samples["samples"][0].clone()
 
+        if anchor_latent.ndim != 4:
+            raise ValueError(
+                "WanVideo SVI Pro Embeds: 'anchor_samples' must be a Wan video latent shaped (B, C, T, H, W); got shape "
+                f"{tuple(anchor_latent.shape) if anchor_latent.ndim != 3 else ('(B, C, H, W) image latent ' + str(tuple(anchor_latent.shape)))}. "
+                "An image latent (for example from EmptyLatentImage) has no frame axis; connect a 5-D video latent "
+                "such as WanVideo Encode / WanVideo Empty Embeds output or EmptyHunyuanLatentVideo.")
         C, T, H, W = anchor_latent.shape
 
         total_latents = (num_frames - 1) // 4 + 1
@@ -1579,6 +1585,12 @@ class WanVideoPhantomEmbeds:
             samples = torch.cat([samples, phantom_latent_3["samples"].squeeze(0)], dim=1)
         if phantom_latent_4 is not None:
             samples = torch.cat([samples, phantom_latent_4["samples"].squeeze(0)], dim=1)
+        if samples.ndim != 4:
+            raise ValueError(
+                "WanVideo Phantom Embeds: 'phantom_latent_1' must be a Wan video latent shaped (B, C, T, H, W); got shape "
+                f"{tuple(samples.shape) if samples.ndim != 3 else ('(B, C, H, W) image latent ' + str(tuple(samples.shape)))}. "
+                "An image latent (for example from EmptyLatentImage) has no frame axis; connect a 5-D video latent "
+                "such as WanVideo Encode / WanVideo Empty Embeds output or EmptyHunyuanLatentVideo.")
         C, T, H, W = samples.shape
 
         log.info(f"Phantom latents shape: {samples.shape}")
@@ -1630,6 +1642,12 @@ class WanVideoControlEmbeds:
 
     def process(self, latents, start_percent, end_percent, fun_ref_image=None):
         samples = latents["samples"].squeeze(0)
+        if samples.ndim != 4:
+            raise ValueError(
+                "WanVideo Control Embeds: 'latents' must be a Wan video latent shaped (B, C, T, H, W); got shape "
+                f"{tuple(samples.shape) if samples.ndim != 3 else ('(B, C, H, W) image latent ' + str(tuple(samples.shape)))}. "
+                "An image latent (for example from EmptyLatentImage) has no frame axis; connect a 5-D video latent "
+                "such as WanVideo Encode / WanVideo Empty Embeds output or EmptyHunyuanLatentVideo.")
         C, T, H, W = samples.shape
 
         num_frames = (T - 1) * 4 + 1

@@ -73,12 +73,23 @@ class LynxInsightFaceCrop:
     CATEGORY = "WanVideoWrapper"
 
     def encode(self, image, image_size=112):
+        try:
+            from insightface.utils import face_align
+        except ImportError as e:
+            raise RuntimeError(
+                "Lynx InsightFace Crop: the 'insightface' Python package is not installed in this ComfyUI environment "
+                f"({e}). Install it into ComfyUI's Python (pip install insightface onnxruntime), restart ComfyUI and "
+                "queue again.") from None
         from .face.face_encoder import get_landmarks_from_image
         from .face.face_utils import align_face
-        from insightface.utils import face_align
 
         image_np = (image[0].numpy() * 255).astype(np.uint8)
-        landmarks = get_landmarks_from_image(image_np)
+        try:
+            landmarks = get_landmarks_from_image(image_np)
+        except ValueError as e:
+            raise ValueError(
+                "Lynx InsightFace Crop: no face was found in the first frame of 'image'. Connect an image where one "
+                "face is clearly visible (frontal, not too small).") from e
 
         in_image = np.array(image_np)
         landmark = np.array(landmarks)
