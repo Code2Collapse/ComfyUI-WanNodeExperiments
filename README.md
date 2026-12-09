@@ -205,3 +205,12 @@ shown. Saved workflows are unchanged.
 - A thin guide line shows where a dragged or resized clip snapped (hold Shift to drag without snapping).
 - Importing many audio files no longer runs out of browser audio contexts.
 - Honest descriptions: the token amplifier uses per-key vector norms (no word tagging), RefDecoder VAE Decode is a pixel-space fallback (no trained adapter), and an AnyFlow checkpoint path only activates the NFE schedule. fp8_fast / UniAnimate / Control LoRA errors now say exactly what to change.
+
+## Clearer errors for missing or wrong inputs (2026-12-09)
+
+- WanVideo VAE Loader, WanAnimatePlus VAE Loader, WanVideo Tiny VAE Loader and FlashVSR Decoder Loader run when a prompt leaves out the optional `precision`; they use the same default the widget shows.
+- WanVideo LoRA Block Edit works when `layer_filter` is absent.
+- WanVideo Latent ReScale accepts 4-D and 5-D Wan latents. A 4-channel SD/SDXL latent (for example from Empty Latent Image) now gets a message naming the Wan latent node to use.
+- Pass Images From Samples, VACE Start To End Frame, HuMo Embeds, ATI Tracks (Visualize), UniAnimate DWPose Detector and Lynx InsightFace Crop name the missing input or package and how to fix it, instead of showing a Python error.
+- Control / Phantom / ReCamMaster / SVI Pro embeds given an image latent say they need a 5-D video latent.
+- Defaults and saved workflows are unchanged.
