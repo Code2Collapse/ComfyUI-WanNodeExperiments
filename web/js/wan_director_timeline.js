@@ -489,7 +489,10 @@ class TimelineEditor {
         _ensureWdStyles();
         const root = this.container;
         root.classList.add("wd-root");
+        // Keep a max-height cap set by the widget owner (L9.493 D10, Nodes 2.0 row overflow).
+        const _keepMaxH = root.style.maxHeight;
         root.style.cssText = "width:100%;height:100%;";
+        if (_keepMaxH) root.style.maxHeight = _keepMaxH;
         // Toolbar
         const tb = document.createElement("div");
         tb.className = "wd-toolbar";
@@ -3289,9 +3292,16 @@ if (!(app.extensions || []).some(e => e?.name === "C2C.WanDirectorTimeline")) ap
             // (see _wan_director_ui capWd* — the cap made LiteGraph's slot
             // stack exceed the node and the timeline hung over the graph),
             // so the slot always fits the content by construction.
+            const _wdSlotH = TRACKS_CANVAS_H + TOOLBAR_H + PLAYER_BAR_H + PROPS_MIN_H + 40;
             widget.computeSize = function (width) {
-                return [width, TRACKS_CANVAS_H + TOOLBAR_H + PLAYER_BAR_H + PROPS_MIN_H + 40];
+                return [width, _wdSlotH];
             };
+            // L9.493 D10 (Nodes 2.0): the Vue node gives this row exactly _wdSlotH px but centres
+            // a content-sized grid cell in it. height:100% has no definite parent there, so the
+            // editor grew to its natural ~750 px and spilled 51 px above (over the live player)
+            // and below (out of the node). Cap it at the slot minus the DOM-widget margins; in the
+            // classic renderer the wrapper is already that size, so nothing changes there.
+            host.style.maxHeight = `${_wdSlotH - 2 * (Number.isFinite(widget.margin) ? widget.margin : 10)}px`;
             setTimeout(() => {
                 try { self._wdTimeline = new TimelineEditor(self, host); }
                 catch (err) { reportFailure("WanDirector.timelineInit", err, "wan_director_timeline"); }

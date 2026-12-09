@@ -57,7 +57,16 @@ class WanVideoFlashVSRDecoderLoader:
         sd = load_torch_file(model_path, safe_load=True)
 
         TCDecoder = build_tcdecoder(new_channels=[512, 256, 128, 128], new_latent_channels=16+768, dtype=dtype)
-        TCDecoder.load_state_dict(sd, strict=True)
+        # L9.493: a wrong kind of file (Wan VAE, tiny VAE, diffusion model, ...) used to surface as a raw
+        # load_state_dict RuntimeError listing hundreds of keys. Name the expected file instead.
+        try:
+            TCDecoder.load_state_dict(sd, strict=True)
+        except (RuntimeError, KeyError) as e:
+            raise ValueError(
+                f"'{model_name}' is not a FlashVSR TCDecoder checkpoint ({type(e).__name__}: "
+                f"{str(e).splitlines()[0][:200]}). WanVideo FlashVSR Decoder Loader expects the FlashVSR "
+                "TCDecoder weights in models/vae (for example TCDecoder.safetensors / Wan2_1_FlashVSR_TCDecoder_fp32.safetensors), "
+                "not a regular Wan VAE, tiny VAE or diffusion model.") from e
         TCDecoder.to(dtype)
 
         return (TCDecoder,)

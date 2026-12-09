@@ -1954,7 +1954,18 @@ class WanVideoTinyVAELoader:
         model_path = folder_paths.get_full_path_or_raise("vae_approx", model_name)
         vae_sd = load_torch_file(model_path, safe_load=True)
 
-        vae = TAEHV(vae_sd, parallel=parallel, dtype=dtype, model_name=model_name)
+        # L9.493: a wrong kind of file (full Wan VAE, diffusion model, ...) used to surface as a raw
+        # KeyError 'decoder.1.weight' or a load_state_dict RuntimeError. Name the expected file instead.
+        _expected = ("WanVideo Tiny VAE Loader expects a TAEHV / TAEW tiny-VAE file from models/vae_approx "
+                     "(for example taew2_1.safetensors, taew2_2.safetensors or taehv.safetensors).")
+        if "decoder.1.weight" not in vae_sd:
+            raise ValueError(f"'{model_name}' is not a tiny VAE (TAEHV/TAEW) checkpoint: it has no 'decoder.1.weight' tensor. "
+                             + _expected)
+        try:
+            vae = TAEHV(vae_sd, parallel=parallel, dtype=dtype, model_name=model_name)
+        except (RuntimeError, KeyError) as e:
+            raise ValueError(f"'{model_name}' does not match the tiny VAE (TAEHV/TAEW) layout "
+                             f"({type(e).__name__}: {str(e).splitlines()[0][:200]}). " + _expected) from e
 
         vae.to(device=offload_device, dtype=dtype)
 
