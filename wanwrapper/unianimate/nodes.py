@@ -216,6 +216,11 @@ def pose_extract(pose_images, ref_image, dwpose_model, height, width, score_thre
         results_vis.append(pose)
         comfy_pbar.update(1)
 
+    if not results_vis or not isinstance(results_vis[0], dict):
+        raise ValueError(
+            "UniAnimate DWPose Detector: no person was detected in the first frame of 'pose_images', so there is no "
+            "pose to build the sequence from. Trim the leading frames that show no full person, or use a clip whose "
+            "first frame shows the person clearly (lowering 'score_threshold' can also help).")
     bodies = results_vis[0]['bodies']
     faces = results_vis[0]['faces']
     hands = results_vis[0]['hands']

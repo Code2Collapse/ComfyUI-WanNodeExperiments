@@ -149,9 +149,14 @@ class HuMoEmbeds:
             raise ValueError("VAE is required when reference images are provided")
         if whisper_model is None and audio is not None:
             raise ValueError("Whisper model is required when audio is provided")
-        model = whisper_model["model"]
-        feature_extractor = whisper_model["feature_extractor"]
-        dtype = whisper_model["dtype"]
+        if vae is None:
+            raise ValueError(
+                "HuMo Embeds: the 'vae' input is not connected. HuMo always encodes its empty conditioning frames "
+                "with the Wan VAE; connect a WanVideo VAE Loader to 'vae'.")
+        if whisper_model is not None:
+            model = whisper_model["model"]
+            feature_extractor = whisper_model["feature_extractor"]
+            dtype = whisper_model["dtype"]
 
         sampling_rate = 16000
 

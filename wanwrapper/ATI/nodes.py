@@ -125,7 +125,7 @@ def parse_json_tracks(tracks):
         elif tracks_data and isinstance(tracks_data[0], list) and tracks_data[0] and isinstance(tracks_data[0][0], dict) and 'x' in tracks_data[0][0]:
             # Already a list of tracks, nothing to do
             pass
-        else:
+        elif tracks_data:
             # Unexpected format
             print(f"Warning: Unexpected track format: {type(tracks_data[0])}")
             
@@ -134,6 +134,14 @@ def parse_json_tracks(tracks):
         tracks_data = []
 
     return tracks_data
+
+def _require_tracks(tracks_data, node_label):
+    if not tracks_data:
+        raise ValueError(
+            f"{node_label}: 'tracks' holds no point tracks. Draw at least one track (for example with the "
+            "Spline Editor / points editor) or paste JSON such as [[{\"x\": 100, \"y\": 200}, {\"x\": 120, \"y\": 210}]] "
+            "into 'tracks'.")
+
 
 class WanVideoATITracks:
     @classmethod
@@ -158,6 +166,7 @@ class WanVideoATITracks:
 
     def patchmodel(self, model, tracks, width, height, temperature, topk, start_percent, end_percent):
         tracks_data = parse_json_tracks(tracks)
+        _require_tracks(tracks_data, "WanVideo ATI Tracks")
         arrs = []
         for track in tracks_data:
             pts = pad_pts(track)
@@ -196,6 +205,7 @@ class WanVideoATITracksVisualize:
 
     def patchmodel(self, images, tracks, min_radius, max_radius, max_retain):
         tracks_data = parse_json_tracks(tracks)
+        _require_tracks(tracks_data, "WanVideo ATI Tracks Visualize")
         arrs = []
         for track in tracks_data:
             pts = pad_pts(track)

@@ -54,6 +54,12 @@ class WanVideoReCamMasterDefaultCamera:
             cam_data = json.load(file)
         
         samples = latents["samples"].squeeze(0)
+        if samples.ndim != 4:
+            raise ValueError(
+                "WanVideo ReCamMaster Default Camera: 'latents' must be a Wan video latent shaped (B, C, T, H, W); got shape "
+                f"{tuple(samples.shape) if samples.ndim != 3 else ('(B, C, H, W) image latent ' + str(tuple(samples.shape)))}. "
+                "An image latent (for example from EmptyLatentImage) has no frame axis; connect a 5-D video latent "
+                "such as WanVideo Encode / WanVideo Empty Embeds output or EmptyHunyuanLatentVideo.")
         C, T, H, W = samples.shape
         num_frames = (T - 1) * 4 + 1
 
