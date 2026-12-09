@@ -214,3 +214,8 @@ shown. Saved workflows are unchanged.
 - Pass Images From Samples, VACE Start To End Frame, HuMo Embeds, ATI Tracks (Visualize), UniAnimate DWPose Detector and Lynx InsightFace Crop name the missing input or package and how to fix it, instead of showing a Python error.
 - Control / Phantom / ReCamMaster / SVI Pro embeds given an image latent say they need a 5-D video latent.
 - Defaults and saved workflows are unchanged.
+
+## Wan Director layout in Nodes 2.0 and loader errors (2026-12-09)
+
+- Wan Director (C2C) in Nodes 2.0: the timeline stays inside its own row. It no longer covers the top 34 px of the live player and no longer runs 39 px below the node. The classic renderer looks the same as before, and saved node sizes are kept.
+- WanVideo Tiny VAE Loader and WanVideo FlashVSR Decoder Loader, given the wrong kind of model file, now say which file they expect (a TAEHV/TAEW tiny VAE in `models/vae_approx`, or the FlashVSR TCDecoder in `models/vae`) instead of showing a raw `KeyError` / `state_dict` error.
