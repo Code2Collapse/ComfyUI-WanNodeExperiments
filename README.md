@@ -219,3 +219,7 @@ shown. Saved workflows are unchanged.
 
 - Wan Director (C2C) in Nodes 2.0: the timeline stays inside its own row. It no longer covers the top 34 px of the live player and no longer runs 39 px below the node. The classic renderer looks the same as before, and saved node sizes are kept.
 - WanVideo Tiny VAE Loader and WanVideo FlashVSR Decoder Loader, given the wrong kind of model file, now say which file they expect (a TAEHV/TAEW tiny VAE in `models/vae_approx`, or the FlashVSR TCDecoder in `models/vae`) instead of showing a raw `KeyError` / `state_dict` error.
+
+## Fix 2026-12-10: settings read fresh
+
+- C2C settings: two quick saves of the settings file that carry the same file time are both picked up, instead of the first one sticking.
