@@ -39,7 +39,10 @@ class WanVideoLongCatAvatarExtendEmbeds(io.ComfyNode):
 
         new_audio_embed = audio_embeds.copy()
 
-        audio_features = torch.stack(new_audio_embed["audio_features"])
+        audio_features = new_audio_embed["audio_features"]  # one [frames, blocks, dim] tensor per speaker
+        if isinstance(audio_features, torch.Tensor):  # MultiTalk Silent Embeds: one speaker, not in a list
+            audio_features = [audio_features]
+        audio_features = torch.stack(audio_features)
         num_audio_features = audio_features.shape[1]
         if audio_features.shape[1] < frames_processed + num_frames:
             deficit = frames_processed + num_frames - audio_features.shape[1]
