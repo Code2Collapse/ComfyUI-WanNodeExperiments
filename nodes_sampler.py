@@ -1387,6 +1387,9 @@ class WanVideoSampler:
         _momentum_buf_I  = MomentumBuffer(apg_momentum) if guidance_mode == "apg_chain" else None
         _momentum_buf_TI = MomentumBuffer(apg_momentum) if guidance_mode == "apg_chain" else None
 
+        transformer_has_plus_args = "wananim_num_anchor_latents" in inspect.signature(
+            getattr(transformer, "_orig_mod", transformer).forward).parameters
+
         #region model pred
         def predict_with_cfg(z, cfg_scale, positive_embeds, negative_embeds, timestep, idx, image_cond=None, clip_fea=None,
                              control_latents=None, vace_data=None, unianim_data=None, audio_proj=None, control_camera_latents=None,
@@ -1778,6 +1781,15 @@ class WanVideoSampler:
                     "rope_negative_offset": image_embeds.get("rope_negative_offset_frames", 0), # StoryMem rope negative offset
                     "num_memory_frames": story_mem_latents.shape[1] if story_mem_latents is not None else 0, # StoryMem memory frames
                 }
+
+                # models from the plain WanVideo loader share the socket type but not the Animate-Plus extras
+                if not transformer_has_plus_args:
+                    if base_params.pop("wananim_num_anchor_latents") != 1:
+                        raise ValueError("This sampler got a model from 'WanVideo Model Loader', which knows only one anchor frame. "
+                                         "Load the model with 'WanAnimatePlus ModelLoader', or use one anchor frame.")
+                    if context_latents is not None:
+                        raise ValueError("This sampler got a model from 'WanVideo Model Loader', which cannot use Bernini references. "
+                                         "Load the model with 'WanAnimatePlus ModelLoader', or disconnect the Bernini node.")
 
                 fast_path_no_extra_conditions = (
                     base_params['y'] is None
