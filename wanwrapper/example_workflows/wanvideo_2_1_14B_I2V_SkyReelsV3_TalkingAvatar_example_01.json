@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": 129,
-      "type": "WanVideoVAELoader",
+      "type": "WNE_WanVideoVAELoader",
       "pos": [
         1379.0877685546875,
         -3038.031494140625
@@ -514,7 +514,7 @@
     },
     {
       "id": 137,
-      "type": "DownloadAndLoadWav2VecModel",
+      "type": "WNE_DownloadAndLoadWav2VecModel",
       "pos": [
         453.353515625,
         -1010.69482421875
@@ -549,7 +549,7 @@
     },
     {
       "id": 300,
-      "type": "Wav2VecModelLoader",
+      "type": "WNE_Wav2VecModelLoader",
       "pos": [
         438.4236145019531,
         -846.713623046875
@@ -836,7 +836,7 @@
     },
     {
       "id": 321,
-      "type": "WanVideoDecode",
+      "type": "WNE_WanVideoDecode",
       "pos": [
         4372.743072913519,
         -2160.453351448422
@@ -954,7 +954,7 @@
     },
     {
       "id": 320,
-      "type": "WanVideoSamplerv2",
+      "type": "WNE_WanVideoSamplerv2",
       "pos": [
         3588.907432893376,
         -2150.424837725686
@@ -1134,7 +1134,7 @@
     },
     {
       "id": 317,
-      "type": "WanVideoSamplerv2",
+      "type": "WNE_WanVideoSamplerv2",
       "pos": [
         4616.34947527915,
         -1078.5985054729583
@@ -1274,7 +1274,7 @@
     },
     {
       "id": 318,
-      "type": "WanVideoSchedulerv2",
+      "type": "WNE_WanVideoSchedulerv2",
       "pos": [
         2204.3924969534974,
         -2116.8787371046265
@@ -1733,7 +1733,7 @@
     },
     {
       "id": 326,
-      "type": "WanVideoImageToVideoEncode",
+      "type": "WNE_WanVideoImageToVideoEncode",
       "pos": [
         3027.753741759624,
         -2687.8185084072566
@@ -1882,7 +1882,7 @@
     },
     {
       "id": 237,
-      "type": "WanVideoClipVisionEncode",
+      "type": "WNE_WanVideoClipVisionEncode",
       "pos": [
         2271.749465310757,
         -1562.7251353577965
@@ -1947,7 +1947,7 @@
     },
     {
       "id": 177,
-      "type": "WanVideoTorchCompileSettings",
+      "type": "WNE_WanVideoTorchCompileSettings",
       "pos": [
         625.0336883950495,
         -3059.9361098215068
@@ -2023,7 +2023,7 @@
     },
     {
       "id": 342,
-      "type": "WanVideoSetBlockSwap",
+      "type": "WNE_WanVideoSetBlockSwap",
       "pos": [
         1383.985433748381,
         -2753.0135059095337
@@ -2068,7 +2068,7 @@
     },
     {
       "id": 323,
-      "type": "WanVideoTextEncodeCached",
+      "type": "WNE_WanVideoTextEncodeCached",
       "pos": [
         3948.0255220003833,
         -1093.5091570796537
@@ -2162,7 +2162,7 @@
     },
     {
       "id": 319,
-      "type": "WanVideoSamplerExtraArgs",
+      "type": "WNE_WanVideoSamplerExtraArgs",
       "pos": [
         4151.609307406882,
         -1221.7156868610175
@@ -2259,7 +2259,7 @@
     },
     {
       "id": 194,
-      "type": "MultiTalkWav2VecEmbeds",
+      "type": "WNE_MultiTalkWav2VecEmbeds",
       "pos": [
         1324.7750244140625,
         -1235.9822998046875
@@ -2429,7 +2429,7 @@
     },
     {
       "id": 309,
-      "type": "WanVideoPassImagesFromSamples",
+      "type": "WNE_WanVideoPassImagesFromSamples",
       "pos": [
         4961.612077494903,
         -1420.846852410617
@@ -2471,7 +2471,7 @@
     },
     {
       "id": 345,
-      "type": "WanVideoSamplerExtraArgs",
+      "type": "WNE_WanVideoSamplerExtraArgs",
       "pos": [
         3176.296713917537,
         -1589.6459743336152
@@ -2568,7 +2568,7 @@
     },
     {
       "id": 134,
-      "type": "WanVideoBlockSwap",
+      "type": "WNE_WanVideoBlockSwap",
       "pos": [
         1342.6580196085042,
         -2642.559739705351
@@ -2609,7 +2609,7 @@
     },
     {
       "id": 241,
-      "type": "WanVideoTextEncodeCached",
+      "type": "WNE_WanVideoTextEncodeCached",
       "pos": [
         2996.8845862858484,
         -2121.732010096998
@@ -2667,7 +2667,7 @@
     },
     {
       "id": 122,
-      "type": "WanVideoModelLoader",
+      "type": "WNE_WanVideoModelLoader",
       "pos": [
         628.1759603903312,
         -2759.144023786062
@@ -2762,7 +2762,7 @@
     },
     {
       "id": 314,
-      "type": "WanVideoImageToVideoSkyreelsv3_audio",
+      "type": "WNE_WanVideoImageToVideoSkyreelsv3_audio",
       "pos": [
         3508.4890772013023,
         -1086.9038917751445

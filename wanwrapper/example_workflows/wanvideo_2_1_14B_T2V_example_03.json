@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": 11,
-      "type": "LoadWanVideoT5TextEncoder",
+      "type": "WNE_LoadWanVideoT5TextEncoder",
       "pos": [
         -390,
         -70
@@ -45,7 +45,7 @@
     },
     {
       "id": 37,
-      "type": "WanVideoEmptyEmbeds",
+      "type": "WNE_WanVideoEmptyEmbeds",
       "pos": [
         1305.26708984375,
         -571.7843627929688
@@ -262,7 +262,7 @@
     },
     {
       "id": 35,
-      "type": "WanVideoTorchCompileSettings",
+      "type": "WNE_WanVideoTorchCompileSettings",
       "pos": [
         -390,
         -710
@@ -400,7 +400,7 @@
     },
     {
       "id": 16,
-      "type": "WanVideoTextEncode",
+      "type": "WNE_WanVideoTextEncode",
       "pos": [
         70,
         -70
@@ -453,7 +453,7 @@
     },
     {
       "id": 38,
-      "type": "WanVideoVAELoader",
+      "type": "WNE_WanVideoVAELoader",
       "pos": [
         1687.4093017578125,
         -582.2750854492188
@@ -490,7 +490,7 @@
     },
     {
       "id": 46,
-      "type": "WanVideoTextEmbedBridge",
+      "type": "WNE_WanVideoTextEmbedBridge",
       "pos": [
         900.8475341796875,
         592.1166381835938
@@ -531,7 +531,7 @@
     },
     {
       "id": 28,
-      "type": "WanVideoDecode",
+      "type": "WNE_WanVideoDecode",
       "pos": [
         1692.973876953125,
         -404.8614501953125
@@ -583,7 +583,7 @@
     },
     {
       "id": 56,
-      "type": "WanVideoSetBlockSwap",
+      "type": "WNE_WanVideoSetBlockSwap",
       "pos": [
         882.7855834960938,
         -362.668701171875
@@ -627,7 +627,7 @@
     },
     {
       "id": 58,
-      "type": "WanVideoSetLoRAs",
+      "type": "WNE_WanVideoSetLoRAs",
       "pos": [
         630.5015869140625,
         -367.1865234375
@@ -671,7 +671,7 @@
     },
     {
       "id": 60,
-      "type": "WanVideoLoraSelectMulti",
+      "type": "WNE_WanVideoLoraSelectMulti",
       "pos": [
         573.026123046875,
         -824.0180053710938
@@ -730,7 +730,7 @@
     },
     {
       "id": 27,
-      "type": "WanVideoSampler",
+      "type": "WNE_WanVideoSampler",
       "pos": [
         1315.2401123046875,
         -401.48028564453125
@@ -884,7 +884,7 @@
     },
     {
       "id": 39,
-      "type": "WanVideoBlockSwap",
+      "type": "WNE_WanVideoBlockSwap",
       "pos": [
         775.6461791992188,
         -256.3999328613281
@@ -924,7 +924,7 @@
     },
     {
       "id": 55,
-      "type": "WanVideoEnhanceAVideo",
+      "type": "WNE_WanVideoEnhanceAVideo",
       "pos": [
         1292.82177734375,
         -760.1163330078125
@@ -982,7 +982,7 @@
     },
     {
       "id": 22,
-      "type": "WanVideoModelLoader",
+      "type": "WNE_WanVideoModelLoader",
       "pos": [
         10,
         -390

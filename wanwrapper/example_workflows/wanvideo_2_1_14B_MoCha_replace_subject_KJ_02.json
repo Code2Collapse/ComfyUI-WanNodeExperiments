@@ -377,7 +377,7 @@
     },
     {
       "id": 302,
-      "type": "MochaEmbeds",
+      "type": "WNE_MochaEmbeds",
       "pos": [
         -1842.8629150390625,
         1508.8265380859375
@@ -440,7 +440,7 @@
     },
     {
       "id": 344,
-      "type": "WanVideoSetBlockSwap",
+      "type": "WNE_WanVideoSetBlockSwap",
       "pos": [
         -2547.9941213019656,
         1278.2925987580716
@@ -485,7 +485,7 @@
     },
     {
       "id": 345,
-      "type": "WanVideoTorchCompileSettings",
+      "type": "WNE_WanVideoTorchCompileSettings",
       "pos": [
         -3885.1558867989397,
         1124.9200417963941
@@ -684,7 +684,7 @@
     },
     {
       "id": 343,
-      "type": "WanVideoBlockSwap",
+      "type": "WNE_WanVideoBlockSwap",
       "pos": [
         -2594.2719705566196,
         936.1149670465438
@@ -805,7 +805,7 @@
     },
     {
       "id": 314,
-      "type": "WanVideoSampler",
+      "type": "WNE_WanVideoSampler",
       "pos": [
         -1281.765380859375,
         1061.5728759765625
@@ -1065,7 +1065,7 @@
     },
     {
       "id": 311,
-      "type": "WanVideoModelLoader",
+      "type": "WNE_WanVideoModelLoader",
       "pos": [
         -3364.781026503226,
         1251.709732282703
@@ -1154,7 +1154,7 @@
     },
     {
       "id": 312,
-      "type": "WanVideoLoraSelectMulti",
+      "type": "WNE_WanVideoLoraSelectMulti",
       "pos": [
         -3413.6729222105405,
         785.2936538730094
@@ -1213,7 +1213,7 @@
     },
     {
       "id": 308,
-      "type": "WanVideoVAELoader",
+      "type": "WNE_WanVideoVAELoader",
       "pos": [
         -2121.183349609375,
         732.5975341796875
@@ -1257,7 +1257,7 @@
     },
     {
       "id": 313,
-      "type": "WanVideoTextEncodeCached",
+      "type": "WNE_WanVideoTextEncodeCached",
       "pos": [
         -2113.37060546875,
         943.2658081054688
@@ -1347,7 +1347,7 @@
     },
     {
       "id": 304,
-      "type": "WanVideoDecode",
+      "type": "WNE_WanVideoDecode",
       "pos": [
         -1244.7800897315162,
         760.1385015500347

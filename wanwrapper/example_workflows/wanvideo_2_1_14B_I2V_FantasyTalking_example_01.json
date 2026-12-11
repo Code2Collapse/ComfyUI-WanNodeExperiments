@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": 46,
-      "type": "WanVideoTextEmbedBridge",
+      "type": "WNE_WanVideoTextEmbedBridge",
       "pos": [
         1015.870849609375,
         941.0142822265625
@@ -186,7 +186,7 @@
     },
     {
       "id": 45,
-      "type": "WanVideoVRAMManagement",
+      "type": "WNE_WanVideoVRAMManagement",
       "pos": [
         -640,
         -1070
@@ -323,7 +323,7 @@
     },
     {
       "id": 28,
-      "type": "WanVideoDecode",
+      "type": "WNE_WanVideoDecode",
       "pos": [
         1688.0194091796875,
         -647.6461791992188
@@ -374,7 +374,7 @@
     },
     {
       "id": 65,
-      "type": "WanVideoClipVisionEncode",
+      "type": "WNE_WanVideoClipVisionEncode",
       "pos": [
         -590,
         -160
@@ -438,7 +438,7 @@
     },
     {
       "id": 69,
-      "type": "WanVideoSampler",
+      "type": "WNE_WanVideoSampler",
       "pos": [
         1315.2401123046875,
         -401.48028564453125
@@ -572,7 +572,7 @@
     },
     {
       "id": 35,
-      "type": "WanVideoTorchCompileSettings",
+      "type": "WNE_WanVideoTorchCompileSettings",
       "pos": [
         -710,
         -1540
@@ -653,7 +653,7 @@
     },
     {
       "id": 22,
-      "type": "WanVideoModelLoader",
+      "type": "WNE_WanVideoModelLoader",
       "pos": [
         -280,
         -1270
@@ -778,7 +778,7 @@
     },
     {
       "id": 11,
-      "type": "LoadWanVideoT5TextEncoder",
+      "type": "WNE_LoadWanVideoT5TextEncoder",
       "pos": [
         -210,
         -950
@@ -846,7 +846,7 @@
     },
     {
       "id": 38,
-      "type": "WanVideoVAELoader",
+      "type": "WNE_WanVideoVAELoader",
       "pos": [
         -610,
         -940
@@ -957,7 +957,7 @@
     },
     {
       "id": 63,
-      "type": "WanVideoImageToVideoEncode",
+      "type": "WNE_WanVideoImageToVideoEncode",
       "pos": [
         -8.957036018371582,
         -156.54031372070312
@@ -1211,7 +1211,7 @@
     },
     {
       "id": 16,
-      "type": "WanVideoTextEncode",
+      "type": "WNE_WanVideoTextEncode",
       "pos": [
         688.0745849609375,
         -439.3515625
@@ -1358,7 +1358,7 @@
     },
     {
       "id": 39,
-      "type": "WanVideoBlockSwap",
+      "type": "WNE_WanVideoBlockSwap",
       "pos": [
         -639.009033203125,
         -1276.7559814453125
@@ -1398,7 +1398,7 @@
     },
     {
       "id": 71,
-      "type": "DownloadAndLoadWav2VecModel",
+      "type": "WNE_DownloadAndLoadWav2VecModel",
       "pos": [
         -600,
         -790
@@ -1435,7 +1435,7 @@
     },
     {
       "id": 68,
-      "type": "FantasyTalkingModelLoader",
+      "type": "WNE_FantasyTalkingModelLoader",
       "pos": [
         -600,
         -620
@@ -1472,7 +1472,7 @@
     },
     {
       "id": 73,
-      "type": "FantasyTalkingWav2VecEmbeds",
+      "type": "WNE_FantasyTalkingWav2VecEmbeds",
       "pos": [
         579.4556884765625,
         -113.97596740722656
@@ -1684,7 +1684,7 @@
     },
     {
       "id": 52,
-      "type": "WanVideoTeaCache",
+      "type": "WNE_WanVideoTeaCache",
       "pos": [
         1307.4208984375,
         -664.744384765625
@@ -1722,7 +1722,7 @@
     },
     {
       "id": 78,
-      "type": "CreateCFGScheduleFloatList",
+      "type": "WNE_CreateCFGScheduleFloatList",
       "pos": [
         690.325927734375,
         -689.5537719726562

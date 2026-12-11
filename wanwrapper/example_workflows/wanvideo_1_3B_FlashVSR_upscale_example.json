@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": 35,
-      "type": "WanVideoTorchCompileSettings",
+      "type": "WNE_WanVideoTorchCompileSettings",
       "pos": [
         -664.2244873046875,
         -1274.048828125
@@ -46,7 +46,7 @@
     },
     {
       "id": 104,
-      "type": "WanVideoTextEncode",
+      "type": "WNE_WanVideoTextEncode",
       "pos": [
         22.614208221435547,
         -727.9273071289062
@@ -99,7 +99,7 @@
     },
     {
       "id": 11,
-      "type": "LoadWanVideoT5TextEncoder",
+      "type": "WNE_LoadWanVideoT5TextEncoder",
       "pos": [
         -443.7521667480469,
         -535.9060668945312
@@ -295,7 +295,7 @@
     },
     {
       "id": 78,
-      "type": "WanVideoEmptyEmbeds",
+      "type": "WNE_WanVideoEmptyEmbeds",
       "pos": [
         518.80322265625,
         -107.40808868408203
@@ -359,7 +359,7 @@
     },
     {
       "id": 114,
-      "type": "WanVideoAddFlashVSRInput",
+      "type": "WNE_WanVideoAddFlashVSRInput",
       "pos": [
         837.4269409179688,
         -203.31698608398438
@@ -448,7 +448,7 @@
     },
     {
       "id": 121,
-      "type": "WanVideoDecode",
+      "type": "WNE_WanVideoDecode",
       "pos": [
         1233.328125,
         -938.7442626953125
@@ -554,7 +554,7 @@
     },
     {
       "id": 27,
-      "type": "WanVideoSampler",
+      "type": "WNE_WanVideoSampler",
       "pos": [
         1221.549560546875,
         -644.4454956054688
@@ -707,7 +707,7 @@
     },
     {
       "id": 22,
-      "type": "WanVideoModelLoader",
+      "type": "WNE_WanVideoModelLoader",
       "pos": [
         -72.96549987792969,
         -1239.5343017578125
@@ -804,7 +804,7 @@
     },
     {
       "id": 119,
-      "type": "WanVideoFlashVSRDecoderLoader",
+      "type": "WNE_WanVideoFlashVSRDecoderLoader",
       "pos": [
         -670.894775390625,
         -824.1834716796875
@@ -840,7 +840,7 @@
     },
     {
       "id": 113,
-      "type": "WanVideoExtraModelSelect",
+      "type": "WNE_WanVideoExtraModelSelect",
       "pos": [
         -677.6390380859375,
         -939.74267578125

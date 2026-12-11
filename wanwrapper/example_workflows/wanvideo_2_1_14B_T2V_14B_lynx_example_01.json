@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": 28,
-      "type": "WanVideoSetBlockSwap",
+      "type": "WNE_WanVideoSetBlockSwap",
       "pos": [
         1164.3349609375,
         456.0657043457031
@@ -51,7 +51,7 @@
     },
     {
       "id": 32,
-      "type": "WanVideoDecode",
+      "type": "WNE_WanVideoDecode",
       "pos": [
         3053.248046875,
         43.88642501831055
@@ -217,7 +217,7 @@
     },
     {
       "id": 37,
-      "type": "WanVideoTorchCompileSettings",
+      "type": "WNE_WanVideoTorchCompileSettings",
       "pos": [
         -42.34662628173828,
         193.6160888671875
@@ -258,7 +258,7 @@
     },
     {
       "id": 60,
-      "type": "WanVideoSetLoRAs",
+      "type": "WNE_WanVideoSetLoRAs",
       "pos": [
         1203.847412109375,
         598.7035522460938
@@ -366,7 +366,7 @@
     },
     {
       "id": 12,
-      "type": "WanVideoModelLoader",
+      "type": "WNE_WanVideoModelLoader",
       "pos": [
         384.0904235839844,
         437.55438232421875
@@ -507,7 +507,7 @@
     },
     {
       "id": 52,
-      "type": "LynxEncodeFaceIP",
+      "type": "WNE_LynxEncodeFaceIP",
       "pos": [
         1087.304931640625,
         905.4612426757812
@@ -549,7 +549,7 @@
     },
     {
       "id": 16,
-      "type": "LoadLynxResampler",
+      "type": "WNE_LoadLynxResampler",
       "pos": [
         62.8701057434082,
         977.65185546875
@@ -583,7 +583,7 @@
     },
     {
       "id": 51,
-      "type": "WanVideoTextEncodeCached",
+      "type": "WNE_WanVideoTextEncodeCached",
       "pos": [
         1852.8812255859375,
         973.4616088867188
@@ -641,7 +641,7 @@
     },
     {
       "id": 53,
-      "type": "LynxInsightFaceCrop",
+      "type": "WNE_LynxInsightFaceCrop",
       "pos": [
         767.8928833007812,
         1115.97900390625
@@ -687,7 +687,7 @@
     },
     {
       "id": 31,
-      "type": "WanVideoVAELoader",
+      "type": "WNE_WanVideoVAELoader",
       "pos": [
         2551.93994140625,
         30.22148323059082
@@ -812,7 +812,7 @@
     },
     {
       "id": 13,
-      "type": "WanVideoExtraModelSelect",
+      "type": "WNE_WanVideoExtraModelSelect",
       "pos": [
         -671.5703735351562,
         535.4902954101562
@@ -854,7 +854,7 @@
     },
     {
       "id": 69,
-      "type": "WanVideoExtraModelSelect",
+      "type": "WNE_WanVideoExtraModelSelect",
       "pos": [
         -683.1736450195312,
         419.47369384765625
@@ -919,7 +919,7 @@
     },
     {
       "id": 74,
-      "type": "WanVideoLoraSelectMulti",
+      "type": "WNE_WanVideoLoraSelectMulti",
       "pos": [
         523.8887939453125,
         18.619842529296875
@@ -978,7 +978,7 @@
     },
     {
       "id": 24,
-      "type": "WanVideoEmptyEmbeds",
+      "type": "WNE_WanVideoEmptyEmbeds",
       "pos": [
         1491.357666015625,
         667.6817626953125
@@ -1026,7 +1026,7 @@
     },
     {
       "id": 29,
-      "type": "WanVideoBlockSwap",
+      "type": "WNE_WanVideoBlockSwap",
       "pos": [
         1147.027587890625,
         164.4652099609375
@@ -1144,7 +1144,7 @@
     },
     {
       "id": 26,
-      "type": "WanVideoTextEncodeCached",
+      "type": "WNE_WanVideoTextEncodeCached",
       "pos": [
         1806.466796875,
         -51.649444580078125
@@ -1202,7 +1202,7 @@
     },
     {
       "id": 55,
-      "type": "WanVideoAddLynxEmbeds",
+      "type": "WNE_WanVideoAddLynxEmbeds",
       "pos": [
         1840.908447265625,
         668.7803955078125
@@ -1275,7 +1275,7 @@
     },
     {
       "id": 22,
-      "type": "WanVideoSampler",
+      "type": "WNE_WanVideoSampler",
       "pos": [
         2550.7099609375,
         230.54959106445312

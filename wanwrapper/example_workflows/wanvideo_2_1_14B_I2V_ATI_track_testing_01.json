@@ -6,7 +6,7 @@
   "nodes": [
     {
       "id": 46,
-      "type": "WanVideoTextEmbedBridge",
+      "type": "WNE_WanVideoTextEmbedBridge",
       "pos": [
         -1560.6842041015625,
         1696.2386474609375
@@ -210,7 +210,7 @@
     },
     {
       "id": 11,
-      "type": "LoadWanVideoT5TextEncoder",
+      "type": "WNE_LoadWanVideoT5TextEncoder",
       "pos": [
         161.7229461669922,
         -501.2225036621094
@@ -272,7 +272,7 @@
     },
     {
       "id": 39,
-      "type": "WanVideoBlockSwap",
+      "type": "WNE_WanVideoBlockSwap",
       "pos": [
         -210,
         -760
@@ -347,7 +347,7 @@
     },
     {
       "id": 38,
-      "type": "WanVideoVAELoader",
+      "type": "WNE_WanVideoVAELoader",
       "pos": [
         169.25408935546875,
         -322.9471740722656
@@ -385,7 +385,7 @@
     },
     {
       "id": 65,
-      "type": "WanVideoClipVisionEncode",
+      "type": "WNE_WanVideoClipVisionEncode",
       "pos": [
         -176.9497833251953,
         -167.4617462158203
@@ -449,7 +449,7 @@
     },
     {
       "id": 63,
-      "type": "WanVideoImageToVideoEncode",
+      "type": "WNE_WanVideoImageToVideoEncode",
       "pos": [
         293.75506591796875,
         -156.56124877929688
@@ -562,7 +562,7 @@
     },
     {
       "id": 68,
-      "type": "WanVideoATITracks",
+      "type": "WNE_WanVideoATITracks",
       "pos": [
         899.6176147460938,
         -357.22027587890625
@@ -672,7 +672,7 @@
     },
     {
       "id": 35,
-      "type": "WanVideoTorchCompileSettings",
+      "type": "WNE_WanVideoTorchCompileSettings",
       "pos": [
         -276.8500671386719,
         -1050.6326904296875
@@ -853,7 +853,7 @@
     },
     {
       "id": 16,
-      "type": "WanVideoTextEncode",
+      "type": "WNE_WanVideoTextEncode",
       "pos": [
         787.8640747070312,
         -91.52558898925781
@@ -973,7 +973,7 @@
     },
     {
       "id": 22,
-      "type": "WanVideoModelLoader",
+      "type": "WNE_WanVideoModelLoader",
       "pos": [
         205.29544067382812,
         -838.0702514648438
@@ -1134,7 +1134,7 @@
     },
     {
       "id": 86,
-      "type": "WanVideoATITracksVisualize",
+      "type": "WNE_WanVideoATITracksVisualize",
       "pos": [
         1071.338134765625,
         599.3746337890625
@@ -1385,7 +1385,7 @@
     },
     {
       "id": 74,
-      "type": "WanVideoLoraSelect",
+      "type": "WNE_WanVideoLoraSelect",
       "pos": [
         -379.6951904296875,
         -506.81060791015625
@@ -1433,7 +1433,7 @@
     },
     {
       "id": 27,
-      "type": "WanVideoSampler",
+      "type": "WNE_WanVideoSampler",
       "pos": [
         1315.2401123046875,
         -401.48028564453125
@@ -1573,7 +1573,7 @@
     },
     {
       "id": 28,
-      "type": "WanVideoDecode",
+      "type": "WNE_WanVideoDecode",
       "pos": [
         1670.002685546875,
         -508.9122009277344
@@ -1625,7 +1625,7 @@
     },
     {
       "id": 85,
-      "type": "WanVideoATITracksVisualize",
+      "type": "WNE_WanVideoATITracksVisualize",
       "pos": [
         1693.2060546875,
         -216.95701599121094
