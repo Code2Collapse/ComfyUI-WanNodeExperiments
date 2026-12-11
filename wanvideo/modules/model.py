@@ -177,9 +177,14 @@ def torch_dfs(model: nn.Module, parent_name='root'):
         modules += child_modules
     return modules, module_names
 
+def _directml_enabled():
+    # ComfyUI removed is_directml_enabled() together with DirectML support; older cores still have it
+    fn = getattr(mm, "is_directml_enabled", None)
+    return bool(fn()) if fn is not None else False
+
 def rope_riflex(pos, dim, i, theta, L_test, k, ntk_factor=1.0):
     assert dim % 2 == 0
-    if mm.is_device_mps(pos.device) or mm.is_intel_xpu() or mm.is_directml_enabled():
+    if mm.is_device_mps(pos.device) or mm.is_intel_xpu() or _directml_enabled():
         device = torch.device("cpu")
     else:
         device = pos.device
