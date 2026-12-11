@@ -3804,26 +3804,8 @@ class WanModel(torch.nn.Module):
             if self.offload_img_emb:
                 self.img_emb.to(self.offload_device, non_blocking=self.use_non_blocking)
 
-        if hasattr(self, "text_embedding") and isinstance(context, list) and context != []:
-            text_embed_dtype = self.text_embedding[0].weight.dtype
-            if text_embed_dtype not in [torch.float16, torch.bfloat16, torch.float32]:
-                text_embed_dtype = self.base_dtype
-            text_cache_key = _t2v_context_cache_key(context, text_embed_dtype, device, self.text_len)
-            text_cache = getattr(self, "_scail2_text_embed_cache", None)
-            if text_cache is None:
-                text_cache = {}
-                self._scail2_text_embed_cache = text_cache
-            cached_context = text_cache.get(text_cache_key)
-            if cached_context is None:
-                _module_to_if_needed(self.text_embedding, device)
-                padded_context = torch.stack([torch.cat([u, u.new_zeros(self.text_len - u.size(0), u.size(1))]) for u in context]).to(text_embed_dtype)
-                cached_context = self.text_embedding(padded_context.to(device))
-                if len(text_cache) >= 4:
-                    text_cache.clear()
-                text_cache[text_cache_key] = cached_context
-                if self.offload_txt_emb:
-                    self.text_embedding.to(self.offload_device, non_blocking=self.use_non_blocking)
-            context = cached_context
+        if hasattr(self, "text_embedding") and (isinstance(context, torch.Tensor) or (isinstance(context, list) and context != [])):
+            context = self._cached_text_embedding(context, device, "_scail2_text_embed_cache", offload=self.offload_txt_emb)
         elif isinstance(context, list):
             context = None
 
@@ -3911,6 +3893,30 @@ class WanModel(torch.nn.Module):
         x = [u[:, prefix_frames:suffix_frames, ...].float() for u in x]
         return x, None, None
 
+    def _cached_text_embedding(self, context, device, cache_attr, offload=False):
+        """Project the prompt once per run. context: a list of [tokens, dim] tensors (Wan text encoders) or one
+        [batch, tokens, dim] tensor (text embed bridge)."""
+        dtype = self.text_embedding[0].weight.dtype
+        if dtype not in [torch.float16, torch.bfloat16, torch.float32]:
+            dtype = self.base_dtype
+        key = _t2v_context_cache_key([context] if isinstance(context, torch.Tensor) else context, dtype, device, self.text_len)
+        cache = getattr(self, cache_attr, None)
+        if cache is None:
+            cache = {}
+            setattr(self, cache_attr, cache)
+        if key not in cache:
+            _module_to_if_needed(self.text_embedding, device)
+            padded = torch.stack([torch.cat([u, u.new_zeros(self.text_len - u.size(0), u.size(1))]) for u in context]).to(dtype)
+            embedded = self.text_embedding(padded.to(device))
+            if len(cache) >= 4:
+                cache.clear()
+            # the key holds ids and addresses, so the source must stay alive: a new prompt that landed on a freed
+            # address would otherwise get the old prompt's embedding
+            cache[key] = (embedded, context if isinstance(context, torch.Tensor) else list(context))
+            if offload:
+                self.text_embedding.to(self.offload_device, non_blocking=self.use_non_blocking)
+        return cache[key][0]
+
     def _forward_t2v(self, x, t, context, seq_len, freqs, context_latents=None,
                       context_frame_shapes=None, context_window_start=0, ntk_alphas=None):
         """Streamlined T2V forward — no block swap, no extra checks, ~15x faster."""
@@ -3986,24 +3992,8 @@ class WanModel(torch.nn.Module):
             self._t2v_time_embed_cache = (t, device, time_embed_dtype, time_projection_enabled, e_raw, e)
 
         # Convert context from List[Tensor] to Tensor (same as main forward path)
-        if hasattr(self, "text_embedding") and isinstance(context, list) and context != []:
-            text_embed_dtype = self.text_embedding[0].weight.dtype
-            if text_embed_dtype not in [torch.float16, torch.bfloat16, torch.float32]:
-                text_embed_dtype = self.base_dtype
-            text_cache_key = _t2v_context_cache_key(context, text_embed_dtype, device, self.text_len)
-            text_cache = getattr(self, "_t2v_text_embed_cache", None)
-            if text_cache is None:
-                text_cache = {}
-                self._t2v_text_embed_cache = text_cache
-            cached_context = text_cache.get(text_cache_key)
-            if cached_context is None:
-                _module_to_if_needed(self.text_embedding, device)
-                padded_context = torch.stack([torch.cat([u, u.new_zeros(self.text_len - u.size(0), u.size(1))]) for u in context]).to(text_embed_dtype)
-                cached_context = self.text_embedding(padded_context.to(device))
-                if len(text_cache) >= 4:
-                    text_cache.clear()
-                text_cache[text_cache_key] = cached_context
-            context = cached_context
+        if hasattr(self, "text_embedding") and (isinstance(context, torch.Tensor) or (isinstance(context, list) and context != [])):
+            context = self._cached_text_embedding(context, device, "_t2v_text_embed_cache")
 
         # Block loop with minimal swap + prefetch (no per-block feature checks)
         blocks_to_swap = getattr(self, 'blocks_to_swap', 0)
