@@ -1,6 +1,9 @@
 import torch
 from comfy import model_management as mm
 import gc
+import logging
+
+log = logging.getLogger(__name__)
 
 def rope_params_mocha(max_seq_len, dim, theta=10000, L_test=25, k=0, start=0):
     assert dim % 2 == 0
