@@ -173,6 +173,11 @@ class WanMove_native:
 
     def patchcond(self, positive, track_coords, track_mask=None):
 
+        if not positive or "concat_latent_image" not in positive[0][1]:
+            raise ValueError(
+                "WanMove Native: the 'positive' input has no image-to-video conditioning (concat_latent_image). "
+                "Fix: pass the conditioning through an image-to-video node first (for example core "
+                "WanImageToVideo) and connect that node's 'positive' output here.")
         concat_latent_image = positive[0][1]["concat_latent_image"]
         B, C, T, H, W = concat_latent_image.shape
         num_frames = (T-1) * 4 + 1

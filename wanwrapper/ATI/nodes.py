@@ -311,6 +311,7 @@ class WanVideoATI_comfy:
     def patchcond(self, model, tracks, width, height, temperature, topk):
         
         tracks_data = parse_json_tracks(tracks)
+        _require_tracks(tracks_data, "WanVideo ATI Comfy")
         arrs = []
         for track in tracks_data:
             pts = pad_pts(track)

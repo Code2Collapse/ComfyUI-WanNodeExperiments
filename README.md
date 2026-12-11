@@ -242,3 +242,8 @@ shown. Saved workflows are unchanged.
 - MoCha Embeds: a mask video works; its first frame is used (the model takes the mask of the first frame).
 - Dual Control Embeds: frame counts other than 4n+1 are trimmed to 4n+1 with a warning instead of a reshape error.
 - Example workflows open without missing WanVideo nodes: they now use the WNE_ names this pack registers. A workflow saved with the other naming (Kijai's original names, or WNE_ names on a machine where the upstream pack is installed and this copy is skipped) is opened under the installed names. Saved workflows are unchanged.
+
+## Clear messages for missing inputs (2026-12-12, L9.520)
+
+- WanMove Native, WanVideo Add Bindweave Embeds, WanVideo ATI Comfy and WanVideo Preview Embeds now say which input is missing and how to fix it (for example "connect the output of WanVideo ImageToVideo Encode"). Before, they stopped with a raw KeyError or IndexError.
+- The audio separator's install hint names the Python that runs ComfyUI, so it is correct on Linux too.

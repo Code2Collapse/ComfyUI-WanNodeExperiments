@@ -26,6 +26,7 @@ MASK [B,H,W], AUDIO {"waveform": [B,C,S], "sample_rate": int}.
 """
 
 import os
+import sys
 import logging
 import tempfile
 
@@ -187,7 +188,7 @@ class WNE_AdvancedAudioSeparator:
         except Exception as exc:  # noqa: BLE001
             raise RuntimeError(
                 "audio-separator is not installed — run: "
-                "comfy_env/python.exe -m pip install audio-separator  "
+                f"\"{sys.executable}\" -m pip install audio-separator  "
                 f"(backend for {model}; original error: {exc})"
             ) from exc
         _progress(node_id, "separate", 0.15, f"{model}: loading checkpoint (downloads on first use)")
@@ -207,7 +208,7 @@ class WNE_AdvancedAudioSeparator:
             import demucs.separate  # noqa: F401
         except Exception as exc:  # noqa: BLE001
             raise RuntimeError(
-                "demucs is not installed — run: comfy_env/python.exe -m pip install demucs "
+                f"demucs is not installed — run: \"{sys.executable}\" -m pip install demucs "
                 f"(backend for htdemucs_v4; original error: {exc})"
             ) from exc
         _progress(node_id, "separate", 0.15, "htdemucs_v4: separating (model downloads on first use)")

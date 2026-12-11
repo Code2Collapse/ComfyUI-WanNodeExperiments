@@ -807,6 +807,11 @@ class WanVideoPreviewEmbeds:
 
     def get(self, embeds):
         latents = embeds.get("image_embeds", None)
+        if latents is None:
+            raise ValueError(
+                "WanVideo Preview Embeds: the 'embeds' input has no image_embeds to preview (empty embeds carry none). "
+                "Fix: connect the output of an image-to-video encode node (for example WanVideo ImageToVideo "
+                "Encode) to 'embeds'.")
         mask = embeds.get("mask", None)
         if mask is not None:
             mask = mask[0].float().cpu()

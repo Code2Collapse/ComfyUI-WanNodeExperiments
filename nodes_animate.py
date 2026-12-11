@@ -919,6 +919,11 @@ class WanVideoAddBindweaveEmbeds:
 
     def add(self, embeds, reference_latents, ref_masks=None, qwenvl_embeds_pos=None, qwenvl_embeds_neg=None):
         updated = dict(embeds)
+        if embeds.get("image_embeds", None) is None:
+            raise ValueError(
+                "WanVideo Add Bindweave Embeds: the 'embeds' input has no image_embeds (empty embeds carry none). "
+                "Fix: connect the output of an image-to-video encode node (for example WanVideo ImageToVideo "
+                "Encode) to 'embeds'.")
         image_embeds = embeds["image_embeds"]
         max_refs = 4
         num_refs = reference_latents["samples"].shape[0]
