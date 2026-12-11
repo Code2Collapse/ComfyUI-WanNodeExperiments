@@ -89,7 +89,7 @@ class MochaEmbeds:
                 "vae": ("WANVAE",),
                 "force_offload": ("BOOLEAN", {"default": True}),
                 "input_video": ("IMAGE", {"tooltip": "Input video to encode"}),
-                "mask": ("MASK", {"tooltip": "mask"}),
+                "mask": ("MASK", {"tooltip": "Mask of the subject to replace, on the first frame of input_video. Of a longer mask video only the first frame is used."}),
                 "ref1": ("IMAGE", {"tooltip": "Image to encode"}),
             },
             "optional": {
@@ -135,7 +135,10 @@ class MochaEmbeds:
             num_refs = 2
         
 
-        input_latent_mask = torch.nn.functional.interpolate(mask.unsqueeze(1).to(vae.dtype), size=(lat_h, lat_w), mode='nearest').unsqueeze(1)
+        # MoCha takes one mask latent, for the first frame of the video; the model tracks the subject from there
+        if mask.shape[0] > 1:
+            log.info(f"MoCha: mask has {mask.shape[0]} frames, using the first one")
+        input_latent_mask = torch.nn.functional.interpolate(mask[:1].unsqueeze(1).to(vae.dtype), size=(lat_h, lat_w), mode='nearest').unsqueeze(1)
         input_latent_mask = input_latent_mask.repeat(1, 16, 1, 1, 1).to(device, vae.dtype)
 
         input_latent_mask[input_latent_mask <= 0.5] = 0
