@@ -365,6 +365,15 @@ class WanVideoDiffusionForcingSampler:
         
         disable_enhance() #not sure if this can work, disabling for now to avoid errors if it's enabled by another sampler
 
+        # the blocks pick their RoPE path from rope_func: without this "default" sent complex freqs down the comfy path,
+        # and a model last used by another sampler kept that sampler's choice
+        transformer.rope_func = rope_function
+        for block in transformer.blocks:
+            block.rope_func = rope_function
+        if transformer.vace_layers is not None:
+            for block in transformer.vace_blocks:
+                block.rope_func = rope_function
+
         freqs = None
         transformer.rope_embedder.k = None
         transformer.rope_embedder.num_frames = None
