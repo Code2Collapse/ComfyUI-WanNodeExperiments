@@ -232,3 +232,13 @@ shown. Saved workflows are unchanged.
 ## Shared C2C interface files synced (2026-12-12)
 
 - Nodes 2.0: C2C panels fill their row, a new node keeps the height it is shown with, and the ? help button sits in the node header instead of over the first control (shared files match ComfyUI-CustomNodePacks, L9.516). Saved workflows are unchanged.
+
+## Bug fixes (2026-12-12, L9.517)
+
+- WanVideo samplers: the default RoPE setting (comfy, comfy_chunked) works again on ComfyUI versions without DirectML support (they stopped with an AttributeError).
+- Diffusion Forcing sampler: rope_function=default now really selects the original RoPE in every block.
+- Animate-Plus sampler: plain text-to-video accepts text embeds from the text embed bridge; a model from the plain WanVideo Model Loader works, or the sampler says which option needs the Animate-Plus loader.
+- LongCat Avatar Extend Embeds accepts MultiTalk Silent Embeds.
+- MoCha Embeds: a mask video works; its first frame is used (the model takes the mask of the first frame).
+- Dual Control Embeds: frame counts other than 4n+1 are trimmed to 4n+1 with a warning instead of a reshape error.
+- Example workflows open without missing WanVideo nodes: they now use the WNE_ names this pack registers. A workflow saved with the other naming (Kijai's original names, or WNE_ names on a machine where the upstream pack is installed and this copy is skipped) is opened under the installed names. Saved workflows are unchanged.
