@@ -36,7 +36,13 @@ class WanVideoAddDualControlEmbeds:
         if dense is None and sparse is None:
             raise ValueError("At least one of dense or sparse inputs must be provided.")
 
-        num_frames = dense.shape[0] if dense is not None else sparse.shape[0]
+        # the Wan VAE codes 4n+1 frames: trim the end, and to the shorter control when both are given
+        in_frames = min(c.shape[0] for c in (dense, sparse) if c is not None)
+        num_frames = (in_frames - 1) // 4 * 4 + 1
+        if any(c is not None and c.shape[0] != num_frames for c in (dense, sparse)):
+            log.warning(f"Dual control: using the first {num_frames} frames (the model needs 4n+1 frames, the same number for dense and sparse)")
+            dense = dense[:num_frames] if dense is not None else None
+            sparse = sparse[:num_frames] if sparse is not None else None
         height = dense.shape[1] if dense is not None else sparse.shape[1]
         width = dense.shape[2] if dense is not None else sparse.shape[2]
         msk = torch.ones(1, num_frames, height//8, width//8, device=device)
