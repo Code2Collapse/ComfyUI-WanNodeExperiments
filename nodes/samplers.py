@@ -626,6 +626,9 @@ class FreeInitNoise:
 # --------------------------------------------------------------------------- #
 # C4 — MotionMax flow-guided noise scheduling
 # --------------------------------------------------------------------------- #
+_RAFT_CACHE = {}  # device -> RAFT-small model (L9.111)
+
+
 def _compute_flow_raft(frames):
     """BACKWARD optical flow between consecutive frames via torchvision RAFT (small).
 
@@ -638,18 +641,33 @@ def _compute_flow_raft(frames):
     try:
         from torchvision.models.optical_flow import raft_small, Raft_Small_Weights
 
-        weights = Raft_Small_Weights.DEFAULT
-        model = raft_small(weights=weights, progress=False).eval()
+        import torch.nn.functional as F
+
         dev = frames.device
-        model = model.to(dev)
+        model = _RAFT_CACHE.get(str(dev))
+        if model is None:  # L9.111: build (and fetch weights) once per device, not on every call
+            model = raft_small(weights=Raft_Small_Weights.DEFAULT, progress=False).eval().to(dev)
+            _RAFT_CACHE.clear()
+            _RAFT_CACHE[str(dev)] = model
+        T, _, H, W = frames.shape
+        # L9.111: torchvision RAFT needs H and W divisible by 8 (latent sizes like 60x104 are not, which made
+        # RAFT raise and fall back to Farneback). Run at a multiple of 8, at least 128 px, then map back.
+        rh = max(128, -(-H // 8) * 8)
+        rw = max(128, -(-W // 8) * 8)
         f = frames * 2.0 - 1.0  # RAFT expects [-1,1]
+        if (rh, rw) != (H, W):
+            f = F.interpolate(f, size=(rh, rw), mode="bilinear", align_corners=False)
         flows = []
         with torch.no_grad():
-            for i in range(f.shape[0] - 1):
+            for i in range(T - 1):
                 _c2c_interrupt_check()  # L9.525 Stop button
                 out = model(f[i + 1:i + 2], f[i:i + 1])[-1]
                 flows.append(out[0])
-        return torch.stack(flows, 0)
+        flow = torch.stack(flows, 0)
+        if (rh, rw) != (H, W):
+            flow = F.interpolate(flow, size=(H, W), mode="bilinear", align_corners=False)
+            flow = torch.stack((flow[:, 0] * (W / rw), flow[:, 1] * (H / rh)), dim=1)
+        return flow
     except Exception as exc:  # noqa: BLE001
         log.warning("[WanNodeExperiments] MotionMax: RAFT unavailable (%s); trying Farneback", exc)
     try:
@@ -704,7 +722,7 @@ class MotionMaxNoiseInit:
                 "flow_strength": ("FLOAT", {"default": 0.5, "min": 0.0, "max": 1.0, "step": 0.01,
                                             "tooltip": "Blend weight of the flow-warped previous latent frame into each frame. Raising locks motion more strongly to the reference; lowering keeps independent noise."}),
                 "motion_extrapolation": ("INT", {"default": 0, "min": 0, "max": 64,
-                                                 "tooltip": "Number of extra steps to repeat the last computed optical flow field beyond the reference length."}),
+                                                 "tooltip": "Number of trailing latent frames that extend motion past the reference: the reference is mapped onto the first T - N latent frames and its last optical flow is repeated for the last N. 0 stretches the reference over the whole latent."}),
             },
         }
 
@@ -737,14 +755,18 @@ class MotionMaxNoiseInit:
             ref = reference_video.permute(0, 3, 1, 2)  # [F,3,H,W]
             ref = F.interpolate(ref, size=(h, w), mode="bilinear", align_corners=False)
             Fr = ref.shape[0]
-            if Fr != T:
-                idx = torch.linspace(0, Fr - 1, T).round().long().clamp(0, Fr - 1)
+            # L9.111: motion_extrapolation = number of trailing latent frames NOT covered by the reference;
+            # the reference is mapped onto the first T - motion_extrapolation frames and the last flow is
+            # repeated for the rest (it used to be appended after flows that were never read).
+            T_ref = max(2, T - int(motion_extrapolation)) if T >= 2 else T
+            if Fr != T_ref:
+                idx = torch.linspace(0, Fr - 1, T_ref).round().long().clamp(0, Fr - 1)
                 ref = ref[idx]
-            flows = _compute_flow_raft(ref.to(samples.device))  # [T-1,2,h,w]
+            flows = _compute_flow_raft(ref.to(samples.device))  # [T_ref-1,2,h,w]
 
-            if motion_extrapolation > 0 and flows.shape[0] > 0:
-                last = flows[-1:].repeat(motion_extrapolation, 1, 1, 1)
-                flows = torch.cat([flows, last], 0)
+            need = T - 1 - flows.shape[0]
+            if need > 0 and flows.shape[0] > 0:
+                flows = torch.cat([flows, flows[-1:].repeat(need, 1, 1, 1)], 0)
 
             out = samples.clone()
             for b in range(B):

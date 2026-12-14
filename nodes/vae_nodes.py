@@ -407,32 +407,36 @@ class TemporalCausalVAEDecode:
                 return (_as_nhwc(_vae_decode(vae, s, tile_size=spatial_tile_size, overlap=spatial_overlap)),)
 
             T = s.shape[2]
-            lat_overlap = max(0, temporal_overlap // 4)  # ~4x temporal compression
+            # L9.111: the Wan causal VAE decodes L latents to 1+4(L-1) frames, and a window that starts at
+            # latent `start` > 0 decodes to global pixel frames 4*start .. 4*(end-1). Two windows sharing
+            # `lat_overlap` latents therefore share 4*lat_overlap-3 pixel frames. Choose the smallest latent
+            # overlap (at least 1) whose decoded overlap covers `temporal_overlap`, then place every window at
+            # its true pixel offset so the stitched clip has exactly 1+4(T-1) frames.
+            lat_overlap = max(1, -(-(int(temporal_overlap) + 3) // 4))
+            lat_overlap = min(lat_overlap, latent_window - 1)
             step = max(1, latent_window - lat_overlap)
-            pieces = []
-            starts = list(range(0, T, step))
-            for wi, start in enumerate(starts):
+            pieces = []  # (global pixel offset, frames)
+            for start in range(0, T, step):
                 end = min(start + latent_window, T)
                 chunk = s[:, :, start:end]
                 dec = _as_nhwc(_vae_decode(vae, chunk, tile_size=spatial_tile_size, overlap=spatial_overlap))
-                pieces.append(dec)
+                pieces.append((4 * start, dec))
                 if end >= T:
                     break
 
             if len(pieces) == 1:
-                return (pieces[0],)
+                return (pieces[0][1],)
 
-            px_overlap = temporal_overlap
-            result = pieces[0]
-            for nxt in pieces[1:]:
-                ov = min(px_overlap, result.shape[0], nxt.shape[0])
+            result = pieces[0][1]
+            for offset, nxt in pieces[1:]:
+                ov = result.shape[0] - offset  # frames both windows decoded
+                ov = max(0, min(ov, nxt.shape[0]))
                 if ov <= 0:
                     result = torch.cat([result, nxt], dim=0)
                     continue
+                # weight 0 on the restart frame of the new window (causal cold start), 1 at the end
                 w = torch.linspace(0, 1, ov, device=result.device).view(ov, 1, 1, 1).to(result.dtype)
-                tail = result[-ov:]
-                head = nxt[:ov]
-                blended = (1.0 - w) * tail + w * head
+                blended = (1.0 - w) * result[-ov:] + w * nxt[:ov]
                 result = torch.cat([result[:-ov], blended, nxt[ov:]], dim=0)
             return (result.clamp(0.0, 1.0),)
         except Exception as exc:  # noqa: BLE001
