@@ -204,6 +204,56 @@ class WanMoEExpertLoader:
             raise RuntimeError(humanise(exc)) from exc
 
 
+_VACE_KEYS = ("vace_blocks.", "vace_patch_embedding.")
+_SD_PREFIXES = ("model.diffusion_model.", "diffusion_model.")
+
+
+def _strip_prefix(sd):
+    """Drop a common checkpoint prefix so base and VACE keys line up."""
+    for pre in _SD_PREFIXES:
+        if any(k.startswith(pre) for k in sd):
+            return {(k[len(pre):] if k.startswith(pre) else k): v for k, v in sd.items()}
+    return sd
+
+
+def merge_vace_state_dict(base_sd, vace_sd):
+    """L9.414: base Wan state dict + the VACE keys of ``vace_sd`` -> one state dict.
+
+    Only ``vace_blocks.*`` / ``vace_patch_embedding.*`` are taken from ``vace_sd`` (a Kijai VACE
+    module, or a full VACE model); every base key is kept. Raises when ``vace_sd`` has no VACE keys.
+    """
+    base = _strip_prefix(base_sd)
+    vace = {k: v for k, v in _strip_prefix(vace_sd).items() if k.startswith(_VACE_KEYS)}
+    if not vace:
+        raise ValueError("vace_model has no 'vace_blocks.' / 'vace_patch_embedding.' weights - "
+                         "it is not a Wan VACE module, so there is nothing to merge.")
+    if not any(k.startswith("blocks.") for k in base):
+        raise ValueError("base_model has no Wan 'blocks.*' weights - pick the base Wan diffusion model file.")
+    merged = dict(base)
+    merged.update(vace)
+    return merged
+
+
+def _load_vace_merged(base_name, vace_name, weight_dtype, force_offload):
+    import comfy.sd
+    import comfy.utils
+
+    base_sd = comfy.utils.load_torch_file(_resolve_path(base_name))
+    vace_sd = comfy.utils.load_torch_file(_resolve_path(vace_name))
+    sd = merge_vace_state_dict(base_sd, vace_sd)
+    del base_sd, vace_sd
+    gc.collect()
+    with torch.inference_mode():
+        model = comfy.sd.load_diffusion_model_state_dict(sd, model_options=_dtype_options(weight_dtype))
+    del sd
+    if model is None:
+        raise RuntimeError(f"Could not detect a Wan VACE model from {base_name!r} + {vace_name!r}.")
+    if force_offload:
+        _clean_vram()
+    log.info("[WanNodeExperiments] merged VACE '%s' into '%s' (dtype=%s)", vace_name, base_name, weight_dtype)
+    return model
+
+
 # --------------------------------------------------------------------------- #
 # VACE module loader
 # --------------------------------------------------------------------------- #
@@ -213,9 +263,10 @@ class WanVACELoader:
     VACE adds control blocks to Wan; here it is loaded as a diffusion model so it
     can be used standalone or merged downstream.
 
-    TODO: optional merge of VACE blocks into a base model's state dict (Kijai
-    prefixes ``vace_blocks.`` → ``diffusion_model.vace_blocks.``) for a single
-    combined MODEL; for now the VACE model is returned on its own.
+    L9.414: optional ``base_model`` merges the VACE keys (``vace_blocks.*`` +
+    ``vace_patch_embedding.*``) into that base Wan file's state dict and builds ONE
+    combined native MODEL (ComfyUI detects ``model_type="vace"`` from the merged
+    keys). ``base_model="none"`` (default) = the old standalone load, unchanged.
 
     Credits: VACE handling studied from Kijai (ComfyUI-WanVideoWrapper).
     """
@@ -229,7 +280,14 @@ class WanVACELoader:
                                            "tooltip": "Precision used when loading VACE weights (fp16/bf16 or fp8 optimizations for lower VRAM; default uses model dtype)."}),
             },
             "optional": {"force_offload": ("BOOLEAN", {"default": False,
-                                                     "tooltip": "Empty VRAM cache after loading the VACE model."})},
+                                                     "tooltip": "Empty VRAM cache after loading the VACE model."}),
+                         # L9.414 (appended): merge the VACE module into a base Wan model file.
+                         "base_model": (["none"] + _folder_list("diffusion_models", "unet"),
+                                        {"default": "none",
+                                         "tooltip": "Optional base Wan model file. When set, the VACE blocks of "
+                                                    "vace_model are merged into it and one combined VACE MODEL is "
+                                                    "returned (needs both files in RAM while loading). 'none' = load "
+                                                    "vace_model on its own (old behaviour)."})},
         }
 
     RETURN_TYPES = ("MODEL",)
@@ -239,8 +297,10 @@ class WanVACELoader:
     CATEGORY = CATEGORY
     DESCRIPTION = "Load a Wan VACE control module as native ComfyUI MODEL."
 
-    def load(self, vace_model, weight_dtype, force_offload=False):
+    def load(self, vace_model, weight_dtype, force_offload=False, base_model="none"):
         try:
+            if base_model and base_model != "none":
+                return (_load_vace_merged(base_model, vace_model, weight_dtype, force_offload),)
             return (_load_native(vace_model, weight_dtype, force_offload),)
         except Exception as exc:  # noqa: BLE001
             raise RuntimeError(humanise(exc)) from exc
