@@ -453,6 +453,140 @@ class _TSAModifier:
         return bias
 
 
+# --------------------------------------------------------------------------- #
+# A6b - FreeLOC VRPR (Video-based Relative Position Re-encoding), native core Wan
+# --------------------------------------------------------------------------- #
+# PORTED FROM: https://github.com/Westlake-AGI-Lab/FreeLOC (Apache-2.0) - wan/modules/model.py
+#   (WanSelfAttention.forward rp_map 'vrpr' branch, generate_VRPR_mask_mod) and wan/modules/attention.py
+#   (vrpr_attention). Paper: arXiv:2603.25209. Re-expressed for ComfyUI core Wan (comfy/ldm/wan/model.py):
+#   the official code merges five flash/flex attentions by their log-sum-exp; over DISJOINT key sets that merge
+#   is exactly one softmax over the union, which is what _vrpr_attention computes (dense, row-chunked, fp32).
+_VRPR_DEFAULT_LAYERS = "0,1,4,6,7,9,10,11,13,14,15,16,18,22,23,24,25"   # official default_rope_relative_layers
+
+
+def _vrpr_round128(n):
+    return int(math.ceil(n / 128) * 128)
+
+
+def _vrpr_positions(f, w1, w2, g1, g2, clip_max):
+    """Official temporal position lists (FreeLOC model.py, rp_map 'vrpr'): A/B for the near tier, C/D far tier."""
+    fp = torch.arange(f, dtype=torch.long)
+    a = (fp // g1 + w1 - w1 / g1).to(dtype=torch.long)
+    b = fp // g1
+    c = torch.clip(fp // g2 + w2 - w2 // g2 - (w2 - w1) // g1, max=clip_max).to(dtype=torch.long)
+    d = fp // g2
+    return a, b, c, d
+
+
+def _vrpr_freqs(rope_embedder, t_pos, h, w, device, dtype):
+    """Core rope_encode() with an arbitrary temporal position per frame (spatial axes unchanged)."""
+    f = t_pos.shape[0]
+    ids = torch.zeros((f, h, w, 3), device=device, dtype=dtype)
+    ids[:, :, :, 0] = ids[:, :, :, 0] + t_pos.to(device=device, dtype=dtype).reshape(-1, 1, 1)
+    ids[:, :, :, 1] = ids[:, :, :, 1] + torch.linspace(0, h - 1, steps=h, device=device, dtype=dtype).reshape(1, -1, 1)
+    ids[:, :, :, 2] = ids[:, :, :, 2] + torch.linspace(0, w - 1, steps=w, device=device, dtype=dtype).reshape(1, 1, -1)
+    return rope_embedder(ids.reshape(1, -1, 3)).movedim(1, 2)
+
+
+def _vrpr_attention(q0, k0, v, freqs, ctx, heads, row_chunk=1024):
+    """VRPR self-attention. q0/k0 = (b, s, n, d) BEFORE RoPE, v = (b, s, n*d).
+
+    Key j for query i (token distance t = i - j, tpf tokens per frame):
+      |t| <= (w1-1)*tpf            -> normal RoPE (diag tier)
+      W1 <= t < W2 / -W2 < t <= -W1 -> q/k re-encoded with group_size_1 positions (shift 1 / 2)
+      t >= W2 / t <= -W2           -> group_size_2 positions, clipped (shift 3 / 4)
+    with W1 = round128(w1*tpf), W2 = round128(w2*tpf) as in the official block masks; other keys are masked.
+    """
+    from comfy.ldm.flux.math import apply_rope1
+    b, s, n, d = q0.shape
+    pa, pb, pc, pd = ctx["freqs"]
+    tiers = [  # (q freqs, k freqs, predicate on t)
+        (freqs, freqs, lambda t: t.abs() <= ctx["diag"]),
+        (pa, pb, lambda t: (t >= ctx["W1"]) & (t < ctx["W2"])),
+        (pb, pa, lambda t: (t > -ctx["W2"]) & (t <= -ctx["W1"])),
+        (pc, pd, lambda t: t >= ctx["W2"]),
+        (pd, pc, lambda t: t <= -ctx["W2"]),
+    ]
+    qs = [apply_rope1(q0, fq).float().transpose(1, 2) for fq, _, _ in tiers]   # (b, n, s, d)
+    ks = [apply_rope1(k0, fk).float().transpose(1, 2) for _, fk, _ in tiers]
+    vv = v.view(b, s, n, d).float().transpose(1, 2)
+    scale = d ** -0.5
+    out = torch.empty(b, n, s, d, device=v.device, dtype=torch.float32)
+    j = torch.arange(s, device=v.device).view(1, -1)
+    for r0 in range(0, s, row_chunk):
+        r1 = min(s, r0 + row_chunk)
+        t = torch.arange(r0, r1, device=v.device).view(-1, 1) - j
+        logits = torch.full((b, n, r1 - r0, s), float("-inf"), device=v.device, dtype=torch.float32)
+        for (_, _, pred), qt, kt in zip(tiers, qs, ks):
+            m = pred(t)
+            if bool(m.any()):
+                sc = torch.matmul(qt[:, :, r0:r1], kt.transpose(-1, -2)) * scale
+                logits = torch.where(m, sc, logits)
+        out[:, :, r0:r1] = torch.matmul(torch.softmax(logits, dim=-1), vv)
+    return out.transpose(1, 2).reshape(b, s, n * d).to(v.dtype)
+
+
+def _vrpr_self_attn_forward(mod, orig_forward):
+    def forward(x, freqs, transformer_options={}):
+        ctx = transformer_options.get("wne_vrpr")
+        patches = transformer_options.get("patches", {})
+        b, s = x.shape[:2]
+        if ctx is None or patches.get("attn1_patch") or s != ctx["seq"] or freqs.shape[1] != s:
+            return orig_forward(x, freqs, transformer_options=transformer_options)
+        n, d = mod.num_heads, mod.head_dim
+        q0 = mod.norm_q(mod.q(x)).view(b, s, n, d)
+        k0 = mod.norm_k(mod.k(x)).view(b, s, n, d)
+        v = mod.v(x).view(b, s, n * d)
+        return mod.o(_vrpr_attention(q0, k0, v, freqs, ctx, n))
+    return forward
+
+
+def _install_vrpr(m, w1, w2, g1, g2, clip_max, skip_layers):
+    """Patch a CLONE: DIFFUSION_MODEL wrapper builds the re-encoded RoPE per forward; object patches swap
+    self_attn.forward on the VRPR blocks (blocks listed in skip_layers keep native attention, as in FreeLOC)."""
+    import comfy.patcher_extension as pe
+    dm = m.get_model_object("diffusion_model")
+    blocks = getattr(dm, "blocks", None)
+    if blocks is None or not hasattr(dm, "rope_embedder"):
+        log.warning("[WanNodeExperiments] FreeLOC VRPR: model is not core Wan (no blocks/rope_embedder); VRPR inactive")
+        return 0
+    patch_size = dm.patch_size
+
+    def wrapper(executor, x, timestep, context, clip_fea=None, time_dim_concat=None, transformer_options={}, **kw):
+        topts = transformer_options
+        if time_dim_concat is None and "reference_latent" not in kw and x.dim() == 5:
+            f = (x.shape[2] + patch_size[0] // 2) // patch_size[0]
+            h = (x.shape[3] + patch_size[1] // 2) // patch_size[1]
+            w = (x.shape[4] + patch_size[2] // 2) // patch_size[2]
+            tpf = h * w
+            mdl = executor.class_obj
+            a, bp, c, d = _vrpr_positions(f, w1, w2, g1, g2, clip_max)
+            fr = [_vrpr_freqs(mdl.rope_embedder, p, h, w, x.device, x.dtype) for p in (a, bp, c, d)]
+            topts = dict(transformer_options)
+            topts["wne_vrpr"] = {"seq": f * tpf, "freqs": fr, "diag": (w1 - 1) * tpf,
+                                 "W1": _vrpr_round128(w1 * tpf), "W2": _vrpr_round128(w2 * tpf)}
+        return executor(x, timestep, context, clip_fea, time_dim_concat, topts, **kw)
+
+    m.add_wrapper_with_key(pe.WrappersMP.DIFFUSION_MODEL, "wne_freeloc_vrpr", wrapper)
+    count = 0
+    for i, blk in enumerate(blocks):
+        if i in skip_layers:
+            continue
+        sa = blk.self_attn
+        m.add_object_patch(f"diffusion_model.blocks.{i}.self_attn.forward", _vrpr_self_attn_forward(sa, sa.forward))
+        count += 1
+    return count
+
+
+def _parse_layers(text):
+    out = set()
+    for tok in str(text or "").replace(";", ",").split(","):
+        tok = tok.strip()
+        if tok:
+            out.add(int(tok))
+    return out
+
+
 class FreeLOCCorrection:
     """A6. FreeLOC — Layer-Adaptive OOD Correction (arXiv:2603.25209,
     Westlake-AGI-Lab/FreeLOC).
@@ -463,8 +597,8 @@ class FreeLOCCorrection:
     (frame-level RoPE re-encoding needs model RoPE access — exact on the Kijai
     path). ``probe_calibration_path`` loads per-layer sensitivity flags if present.
 
-    TODO: bind VRPR temporal RoPE re-encoding into the model's positional embedding
-    (the calibration file format mirrors the official repo's probe output).
+    ``vrpr_mode=native_rope`` (L9.414) binds VRPR's temporal RoPE re-encoding into core Wan self-attention
+    on a patcher clone (default options_only = previous behaviour).
 
     Credits: Wan 2.2 wrapper foundations by Kijai & wuwukaka.
     """
@@ -497,6 +631,23 @@ class FreeLOCCorrection:
                     "tooltip": "paper_frames: striped tier ends at D2 latent frames (paper: 16 for 2x, 24 for 4x on Wan2.1)."}),
                 "tsa_alpha": ("FLOAT", {"default": 4.0, "min": 0.1, "max": 64.0, "step": 0.1,
                     "tooltip": "paper_frames: alpha in Ds = floor(n*D1 / (alpha*(D2-D1))) (paper: 4)."}),
+                # L9.414: appended last; "options_only" = the old behaviour (VRPR settings written, RoPE untouched)
+                "vrpr_mode": (["options_only", "native_rope"], {"default": "options_only",
+                    "tooltip": "options_only = previous behaviour (no RoPE change). native_rope = FreeLOC VRPR on core "
+                               "Wan: distant frames attend with re-encoded (grouped, clipped) temporal RoPE positions "
+                               "(experimental, image quality NOT VERIFIED; dense attention, slow and memory heavy)."}),
+                "vrpr_window_1": ("INT", {"default": 10, "min": 2, "max": 1024,
+                    "tooltip": "native_rope: near tier starts at this many latent frames (official 81-frame preset: 10)."}),
+                "vrpr_window_2": ("INT", {"default": 14, "min": 3, "max": 4096,
+                    "tooltip": "native_rope: far tier starts at this many latent frames (official 81-frame preset: 14)."}),
+                "vrpr_group_1": ("INT", {"default": 2, "min": 1, "max": 64,
+                    "tooltip": "native_rope: frames grouped per position in the near tier (official: 2)."}),
+                "vrpr_group_2": ("INT", {"default": 8, "min": 1, "max": 256,
+                    "tooltip": "native_rope: frames grouped per position in the far tier (official: 8)."}),
+                "vrpr_clip_max": ("INT", {"default": 20, "min": 1, "max": 4096,
+                    "tooltip": "native_rope: highest re-encoded far-tier position (official: 20)."}),
+                "vrpr_skip_layers": ("STRING", {"default": _VRPR_DEFAULT_LAYERS,
+                    "tooltip": "native_rope: comma list of blocks that keep native RoPE (official Wan2.1 default)."}),
             },
         }
 
@@ -508,7 +659,9 @@ class FreeLOCCorrection:
     DESCRIPTION = "FreeLOC VRPR + tiered sparse attention for long video."
 
     def patch(self, model, enable_vrpr, enable_tsa, probe_calibration_path, local_window=512, sparse_stride=4,
-              tsa_unit="tokens", tsa_d1=8, tsa_d2=16, tsa_alpha=4.0):
+              tsa_unit="tokens", tsa_d1=8, tsa_d2=16, tsa_alpha=4.0, vrpr_mode="options_only", vrpr_window_1=10,
+              vrpr_window_2=14, vrpr_group_1=2, vrpr_group_2=8, vrpr_clip_max=20,
+              vrpr_skip_layers=_VRPR_DEFAULT_LAYERS):
         try:
             m = compat.clone_model(model)
             layer_flags = None
@@ -526,6 +679,16 @@ class FreeLOCCorrection:
             compat.set_transformer_option(m, "wne_freeloc", {
                 "vrpr": bool(enable_vrpr), "tsa": bool(enable_tsa),
                 "local_window": local_window, "sparse_stride": sparse_stride})
+
+            if enable_vrpr and vrpr_mode == "native_rope":
+                if vrpr_window_2 <= vrpr_window_1:
+                    raise ValueError("vrpr_window_2 must be larger than vrpr_window_1.")
+                if compat.detect_model(m) == "wanvideo" or not hasattr(m, "add_object_patch"):
+                    log.warning("[WanNodeExperiments] FreeLOC VRPR native_rope needs a core ComfyUI Wan MODEL; inactive")
+                else:
+                    n = _install_vrpr(m, int(vrpr_window_1), int(vrpr_window_2), int(vrpr_group_1),
+                                      int(vrpr_group_2), int(vrpr_clip_max), _parse_layers(vrpr_skip_layers))
+                    log.info("[WanNodeExperiments] FreeLOC VRPR native_rope on %d blocks", n)
 
             if enable_tsa:
                 modifier = _TSAModifier(local_window, sparse_stride, layer_flags)
@@ -550,6 +713,10 @@ class FreeLOCCorrection:
         sig = f"freeloc-{enable_vrpr}-{enable_tsa}-{probe_calibration_path}"
         if kw.get("tsa_unit", "tokens") != "tokens":
             sig += f"-{kw['tsa_unit']}-{kw.get('tsa_d1', 8)}-{kw.get('tsa_d2', 16)}-{kw.get('tsa_alpha', 4.0)}"
+        if kw.get("vrpr_mode", "options_only") != "options_only":
+            sig += "-vrpr-" + "-".join(str(kw.get(k, "")) for k in (
+                "vrpr_mode", "vrpr_window_1", "vrpr_window_2", "vrpr_group_1", "vrpr_group_2", "vrpr_clip_max",
+                "vrpr_skip_layers"))
         if probe_calibration_path and os.path.exists(probe_calibration_path):
             sig += f"-{os.path.getmtime(probe_calibration_path)}"
         return sig
