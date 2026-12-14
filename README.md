@@ -58,8 +58,10 @@ attention again:
   same. Before, one 81x832x480 clip needed about 4 GB of bias per attention call.
 - FreeLOC VRPR (2026-12-14, experimental): the new last input `vrpr_mode = native_rope` re-encodes the temporal
   RoPE positions of distant frames inside core Wan self-attention, following the official FreeLOC code
-  (arXiv:2603.25209, Apache-2.0). The default `options_only` keeps the old behaviour exactly. It uses dense attention
-  in row chunks, so it is slow and memory heavy; tested on CPU with a tiny model only, image quality **not verified**.
+  (arXiv:2603.25209, Apache-2.0). The default `options_only` keeps the old behaviour exactly. Attention runs in
+  blocks and visits only the keys of each frame band, so the extra memory per block is capped (env
+  `WNE_VRPR_MAX_BLOCK_ELEMS`, default 2^26 fp32 values). It is still slower than native attention. Presets are in
+  latent frames. Tested on CPU with a tiny model only, image quality **not verified**.
 - STG's `layer_indices` are transformer **block** numbers. Only the self-attention of those blocks is skipped.
 - Chaining (fixed 2026-11-04): two guidance or sampler nodes that wrap the model, or one of them after another
   pack's model wrapper (TeaCache, MagCache ...), now all run. Before, the last one silently replaced the others.
