@@ -216,11 +216,72 @@ def _strip_prefix(sd):
     return sd
 
 
+def _strip_name(k):
+    for pre in _SD_PREFIXES:
+        if k.startswith(pre):
+            return k[len(pre):]
+    return k
+
+
+def _quant_kind(sd, metadata):
+    """'mixed' (core _quantization_metadata), 'scaled_fp8' (legacy marker key) or 'plain'."""
+    if metadata and "_quantization_metadata" in metadata:
+        return "mixed"
+    if any(_strip_name(k) == "scaled_fp8" for k in sd):
+        return "scaled_fp8"
+    return "plain"
+
+
+def _scaled_fp8_marker(sd):
+    for k, v in sd.items():
+        if _strip_name(k) == "scaled_fp8":
+            return v
+    return None
+
+
+def merge_vace_metadata(base_sd, vace_sd, base_meta=None, vace_meta=None):
+    """L9.414: metadata for the merged state dict (base metadata + VACE quant layers).
+
+    Raises ValueError when the two files use different quantisation formats, because core would
+    then read the VACE weights with the wrong (or no) scales and load a silently wrong model.
+    """
+    import json
+
+    bk, vk = _quant_kind(base_sd, base_meta), _quant_kind(vace_sd, vace_meta)
+    if vk != "plain" and bk != vk:
+        raise ValueError(
+            f"vace_model is quantised ({vk}) but base_model is {bk}: the VACE scales cannot be applied "
+            "to this base. Use a base_model and vace_model with the same quantisation "
+            "(or a non-quantised vace_model).")
+    if vk == "scaled_fp8":
+        bm, vm = _scaled_fp8_marker(base_sd), _scaled_fp8_marker(vace_sd)
+        if bm.dtype != vm.dtype or bm.nelement() != vm.nelement():
+            raise ValueError("base_model and vace_model are both scaled_fp8 but with different fp8 "
+                             f"settings ({bm.dtype}/{bm.nelement()} vs {vm.dtype}/{vm.nelement()}).")
+    if base_meta is None and vk != "mixed":
+        return None
+    meta = dict(base_meta or {})
+    if bk == "mixed":
+        bq = json.loads(base_meta["_quantization_metadata"])
+        layers = {_strip_name(k): v for k, v in bq.get("layers", {}).items()
+                  if not _strip_name(k).startswith(_VACE_KEYS)}
+        if vk == "mixed":
+            vq = json.loads(vace_meta["_quantization_metadata"])
+            for k, v in vq.get("layers", {}).items():
+                if _strip_name(k).startswith(_VACE_KEYS):
+                    layers[_strip_name(k)] = v
+        bq["layers"] = layers
+        meta["_quantization_metadata"] = json.dumps(bq)
+    return meta
+
+
 def merge_vace_state_dict(base_sd, vace_sd):
     """L9.414: base Wan state dict + the VACE keys of ``vace_sd`` -> one state dict.
 
     Only ``vace_blocks.*`` / ``vace_patch_embedding.*`` are taken from ``vace_sd`` (a Kijai VACE
-    module, or a full VACE model); every base key is kept. Raises when ``vace_sd`` has no VACE keys.
+    module, or a full VACE model), including their quant companions (``.scale_weight``,
+    ``.scale_input``, ``.comfy_quant``); every base key (incl. a ``scaled_fp8`` marker) is kept.
+    Raises when ``vace_sd`` has no VACE keys.
     """
     base = _strip_prefix(base_sd)
     vace = {k: v for k, v in _strip_prefix(vace_sd).items() if k.startswith(_VACE_KEYS)}
@@ -229,25 +290,36 @@ def merge_vace_state_dict(base_sd, vace_sd):
                          "it is not a Wan VACE module, so there is nothing to merge.")
     if not any(k.startswith("blocks.") for k in base):
         raise ValueError("base_model has no Wan 'blocks.*' weights - pick the base Wan diffusion model file.")
-    merged = dict(base)
+    merged = {k: v for k, v in base.items() if not k.startswith(_VACE_KEYS)}
     merged.update(vace)
     return merged
 
 
-def _load_vace_merged(base_name, vace_name, weight_dtype, force_offload):
+def load_vace_merged_patcher(base_path, vace_path, model_options=None, disable_dynamic=False):
+    """Build the merged VACE ModelPatcher from two files; also the ``cached_patcher_init`` factory."""
     import comfy.sd
     import comfy.utils
 
-    base_sd = comfy.utils.load_torch_file(_resolve_path(base_name))
-    vace_sd = comfy.utils.load_torch_file(_resolve_path(vace_name))
+    model_options = dict(model_options or {})
+    base_sd, base_meta = comfy.utils.load_torch_file(base_path, return_metadata=True)
+    vace_sd, vace_meta = comfy.utils.load_torch_file(vace_path, return_metadata=True)
+    meta = merge_vace_metadata(base_sd, vace_sd, base_meta, vace_meta)
     sd = merge_vace_state_dict(base_sd, vace_sd)
     del base_sd, vace_sd
     gc.collect()
     with torch.inference_mode():
-        model = comfy.sd.load_diffusion_model_state_dict(sd, model_options=_dtype_options(weight_dtype))
+        model = comfy.sd.load_diffusion_model_state_dict(sd, model_options=model_options, metadata=meta,
+                                                         disable_dynamic=disable_dynamic)
     del sd
     if model is None:
-        raise RuntimeError(f"Could not detect a Wan VACE model from {base_name!r} + {vace_name!r}.")
+        raise RuntimeError(f"Could not detect a Wan VACE model from {base_path!r} + {vace_path!r}.")
+    model.cached_patcher_init = (load_vace_merged_patcher, (base_path, vace_path, model_options))
+    return model
+
+
+def _load_vace_merged(base_name, vace_name, weight_dtype, force_offload):
+    model = load_vace_merged_patcher(_resolve_path(base_name), _resolve_path(vace_name),
+                                     _dtype_options(weight_dtype))
     if force_offload:
         _clean_vram()
     log.info("[WanNodeExperiments] merged VACE '%s' into '%s' (dtype=%s)", vace_name, base_name, weight_dtype)
