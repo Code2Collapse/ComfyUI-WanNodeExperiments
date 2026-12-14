@@ -456,11 +456,14 @@ class _TSAModifier:
 # --------------------------------------------------------------------------- #
 # A6b - FreeLOC VRPR (Video-based Relative Position Re-encoding), native core Wan
 # --------------------------------------------------------------------------- #
-# PORTED FROM: https://github.com/Westlake-AGI-Lab/FreeLOC (Apache-2.0) - wan/modules/model.py
+# PORTED FROM: https://github.com/Westlake-AGI-Lab/FreeLOC (Apache-2.0) - wan/modules/model_freeloc.py
 #   (WanSelfAttention.forward rp_map 'vrpr' branch, generate_VRPR_mask_mod) and wan/modules/attention.py
 #   (vrpr_attention). Paper: arXiv:2603.25209. Re-expressed for ComfyUI core Wan (comfy/ldm/wan/model.py):
-#   the official code merges five flash/flex attentions by their log-sum-exp; over DISJOINT key sets that merge
-#   is exactly one softmax over the union, which is what _vrpr_attention computes (dense, row-chunked, fp32).
+#   the official code runs one attention per tier over its key set and merges the five partial outputs by
+#   their log-sum-exp. _vrpr_attention does the same with a blockwise online softmax (running max / sum, which
+#   IS the LSE merge): per query block it visits only the key range of each tier's frame-offset band, so peak
+#   extra memory is O(batch * heads * q_block * k_block), capped by max_block_elems.
+#   Difference vs official: the diag tier width uses the real tokens-per-frame, not a fixed 1560.
 _VRPR_DEFAULT_LAYERS = "0,1,4,6,7,9,10,11,13,14,15,16,18,22,23,24,25"   # official default_rope_relative_layers
 
 
@@ -488,7 +491,25 @@ def _vrpr_freqs(rope_embedder, t_pos, h, w, device, dtype):
     return rope_embedder(ids.reshape(1, -1, 3)).movedim(1, 2)
 
 
-def _vrpr_attention(q0, k0, v, freqs, ctx, heads, row_chunk=1024):
+_VRPR_MAX_BLOCK_ELEMS = int(os.environ.get("WNE_VRPR_MAX_BLOCK_ELEMS", str(1 << 26)))   # fp32 logits per block
+_VRPR_WARNED = set()
+
+
+def _vrpr_warn_once(key, msg, *args):
+    if key not in _VRPR_WARNED:
+        _VRPR_WARNED.add(key)
+        log.warning(msg, *args)
+
+
+def _vrpr_tiers(freqs, ctx):
+    """(q freqs, k freqs, lo, hi): key j is in the tier for query i when lo <= i - j <= hi (None = unbounded)."""
+    pa, pb, pc, pd = ctx["freqs"]
+    dg, w1, w2 = ctx["diag"], ctx["W1"], ctx["W2"]
+    return [(freqs, freqs, -dg, dg), (pa, pb, w1, w2 - 1), (pb, pa, -w2 + 1, -w1), (pc, pd, w2, None),
+            (pd, pc, None, -w2)]
+
+
+def _vrpr_attention(q0, k0, v, freqs, ctx, heads, row_chunk=None, key_chunk=None, max_block_elems=None):
     """VRPR self-attention. q0/k0 = (b, s, n, d) BEFORE RoPE, v = (b, s, n*d).
 
     Key j for query i (token distance t = i - j, tpf tokens per frame):
@@ -496,48 +517,72 @@ def _vrpr_attention(q0, k0, v, freqs, ctx, heads, row_chunk=1024):
       W1 <= t < W2 / -W2 < t <= -W1 -> q/k re-encoded with group_size_1 positions (shift 1 / 2)
       t >= W2 / t <= -W2           -> group_size_2 positions, clipped (shift 3 / 4)
     with W1 = round128(w1*tpf), W2 = round128(w2*tpf) as in the official block masks; other keys are masked.
+    Blockwise online softmax over (query block x key block), visiting per tier only its band's key range;
+    q/k are rotated per block (fp32 for the block only). Peak extra memory ~ 3 * b*n*row_chunk*key_chunk fp32.
     """
     from comfy.ldm.flux.math import apply_rope1
     b, s, n, d = q0.shape
-    pa, pb, pc, pd = ctx["freqs"]
-    tiers = [  # (q freqs, k freqs, predicate on t)
-        (freqs, freqs, lambda t: t.abs() <= ctx["diag"]),
-        (pa, pb, lambda t: (t >= ctx["W1"]) & (t < ctx["W2"])),
-        (pb, pa, lambda t: (t > -ctx["W2"]) & (t <= -ctx["W1"])),
-        (pc, pd, lambda t: t >= ctx["W2"]),
-        (pd, pc, lambda t: t <= -ctx["W2"]),
-    ]
-    qs = [apply_rope1(q0, fq).float().transpose(1, 2) for fq, _, _ in tiers]   # (b, n, s, d)
-    ks = [apply_rope1(k0, fk).float().transpose(1, 2) for _, fk, _ in tiers]
-    vv = v.view(b, s, n, d).float().transpose(1, 2)
+    cap = int(max_block_elems or _VRPR_MAX_BLOCK_ELEMS)
+    side = max(16, int(math.isqrt(max(1, cap // max(1, b * n)))))
+    rc = int(row_chunk or min(s, side))
+    kc = int(key_chunk or min(s, max(16, cap // max(1, b * n * rc))))
     scale = d ** -0.5
-    out = torch.empty(b, n, s, d, device=v.device, dtype=torch.float32)
-    j = torch.arange(s, device=v.device).view(1, -1)
-    for r0 in range(0, s, row_chunk):
-        r1 = min(s, r0 + row_chunk)
-        t = torch.arange(r0, r1, device=v.device).view(-1, 1) - j
-        logits = torch.full((b, n, r1 - r0, s), float("-inf"), device=v.device, dtype=torch.float32)
-        for (_, _, pred), qt, kt in zip(tiers, qs, ks):
-            m = pred(t)
-            if bool(m.any()):
-                sc = torch.matmul(qt[:, :, r0:r1], kt.transpose(-1, -2)) * scale
-                logits = torch.where(m, sc, logits)
-        out[:, :, r0:r1] = torch.matmul(torch.softmax(logits, dim=-1), vv)
-    return out.transpose(1, 2).reshape(b, s, n * d).to(v.dtype)
+    out = torch.empty(b, s, n, d, device=v.device, dtype=v.dtype)
+    v4 = v.view(b, s, n, d)
+    tiers = _vrpr_tiers(freqs, ctx)
+    for r0 in range(0, s, rc):
+        r1 = min(s, r0 + rc)
+        mx = torch.full((b, n, r1 - r0, 1), float("-inf"), device=v.device, dtype=torch.float32)
+        den = torch.zeros((b, n, r1 - r0, 1), device=v.device, dtype=torch.float32)
+        acc = torch.zeros((b, n, r1 - r0, d), device=v.device, dtype=torch.float32)
+        ti = torch.arange(r0, r1, device=v.device).view(-1, 1)
+        for fq, fk, lo, hi in tiers:
+            j0 = 0 if hi is None else max(0, r0 - hi)
+            j1 = s if lo is None else min(s, r1 - lo)      # exclusive
+            if j0 >= j1:
+                continue
+            qt = apply_rope1(q0[:, r0:r1], fq[:, r0:r1]).float().transpose(1, 2)   # (b, n, rq, d)
+            for c0 in range(j0, j1, kc):
+                c1 = min(j1, c0 + kc)
+                t = ti - torch.arange(c0, c1, device=v.device).view(1, -1)
+                m = torch.ones_like(t, dtype=torch.bool)
+                if lo is not None:
+                    m &= t >= lo
+                if hi is not None:
+                    m &= t <= hi
+                if not bool(m.any()):
+                    continue
+                kt = apply_rope1(k0[:, c0:c1], fk[:, c0:c1]).float().transpose(1, 2)
+                sc = torch.matmul(qt, kt.transpose(-1, -2)).mul_(scale).masked_fill_(~m, float("-inf"))
+                del kt
+                nm = torch.maximum(mx, sc.amax(dim=-1, keepdim=True))
+                safe = torch.where(torch.isinf(nm), torch.zeros_like(nm), nm)
+                corr = torch.exp(mx - safe)
+                p = torch.exp(sc.sub_(safe))
+                del sc
+                den = den * corr + p.sum(dim=-1, keepdim=True)
+                acc = acc * corr + torch.matmul(p, v4[:, c0:c1].float().transpose(1, 2))
+                del p
+                mx = nm
+        out[:, r0:r1] = (acc / den).transpose(1, 2).to(v.dtype)
+    return out.reshape(b, s, n * d)
 
 
-def _vrpr_self_attn_forward(mod, orig_forward):
+def _vrpr_self_attn_forward(mod, orig_forward, idx=0):
     def forward(x, freqs, transformer_options={}):
         ctx = transformer_options.get("wne_vrpr")
         patches = transformer_options.get("patches", {})
         b, s = x.shape[:2]
+        if ctx is not None and patches.get("attn1_patch"):
+            _vrpr_warn_once("attn1_patch", "[WanNodeExperiments] FreeLOC VRPR: an attn1_patch is active; VRPR "
+                            "is skipped on those blocks (native attention + attn1_patch run instead)")
         if ctx is None or patches.get("attn1_patch") or s != ctx["seq"] or freqs.shape[1] != s:
             return orig_forward(x, freqs, transformer_options=transformer_options)
         n, d = mod.num_heads, mod.head_dim
         q0 = mod.norm_q(mod.q(x)).view(b, s, n, d)
         k0 = mod.norm_k(mod.k(x)).view(b, s, n, d)
         v = mod.v(x).view(b, s, n * d)
-        return mod.o(_vrpr_attention(q0, k0, v, freqs, ctx, n))
+        return mod.o(_vrpr_attention(q0, k0, v, freqs, ctx, n, max_block_elems=ctx.get("max_block_elems")))
     return forward
 
 
@@ -560,6 +605,10 @@ def _install_vrpr(m, w1, w2, g1, g2, clip_max, skip_layers):
             w = (x.shape[4] + patch_size[2] // 2) // patch_size[2]
             tpf = h * w
             mdl = executor.class_obj
+            if transformer_options.get("rope_options") is not None:
+                _vrpr_warn_once("rope_options", "[WanNodeExperiments] FreeLOC VRPR: transformer_options "
+                                "rope_options (RoPE scale/shift) is set; VRPR falls back to native attention")
+                return executor(x, timestep, context, clip_fea, time_dim_concat, transformer_options, **kw)
             a, bp, c, d = _vrpr_positions(f, w1, w2, g1, g2, clip_max)
             fr = [_vrpr_freqs(mdl.rope_embedder, p, h, w, x.device, x.dtype) for p in (a, bp, c, d)]
             topts = dict(transformer_options)
@@ -573,7 +622,12 @@ def _install_vrpr(m, w1, w2, g1, g2, clip_max, skip_layers):
         if i in skip_layers:
             continue
         sa = blk.self_attn
-        m.add_object_patch(f"diffusion_model.blocks.{i}.self_attn.forward", _vrpr_self_attn_forward(sa, sa.forward))
+        key = f"diffusion_model.blocks.{i}.self_attn.forward"
+        prev = m.object_patches.get(key)
+        if prev is not None:
+            _vrpr_warn_once("objpatch", "[WanNodeExperiments] FreeLOC VRPR: %s is already patched by another node "
+                            "(e.g. FETA); VRPR replaces it on VRPR frames and calls it otherwise", key)
+        m.add_object_patch(key, _vrpr_self_attn_forward(sa, prev if prev is not None else sa.forward, i))
         count += 1
     return count
 
@@ -635,11 +689,13 @@ class FreeLOCCorrection:
                 "vrpr_mode": (["options_only", "native_rope"], {"default": "options_only",
                     "tooltip": "options_only = previous behaviour (no RoPE change). native_rope = FreeLOC VRPR on core "
                                "Wan: distant frames attend with re-encoded (grouped, clipped) temporal RoPE positions "
-                               "(experimental, image quality NOT VERIFIED; dense attention, slow and memory heavy)."}),
+                               "(experimental, image quality NOT VERIFIED; blockwise attention, slower than native; block memory cap env "
+                               "WNE_VRPR_MAX_BLOCK_ELEMS). Presets are in LATENT frames (81 latent ~ 321 pixel frames). Diag "
+                               "width uses the real tokens per frame (official code fixes 1560)."}),
                 "vrpr_window_1": ("INT", {"default": 10, "min": 2, "max": 1024,
-                    "tooltip": "native_rope: near tier starts at this many latent frames (official 81-frame preset: 10)."}),
+                    "tooltip": "native_rope: near tier starts at this many latent frames (official 81-latent-frame preset: 10; 41-latent preset: 12)."}),
                 "vrpr_window_2": ("INT", {"default": 14, "min": 3, "max": 4096,
-                    "tooltip": "native_rope: far tier starts at this many latent frames (official 81-frame preset: 14)."}),
+                    "tooltip": "native_rope: far tier starts at this many latent frames (official 81-latent-frame preset: 14; 41-latent preset: 20)."}),
                 "vrpr_group_1": ("INT", {"default": 2, "min": 1, "max": 64,
                     "tooltip": "native_rope: frames grouped per position in the near tier (official: 2)."}),
                 "vrpr_group_2": ("INT", {"default": 8, "min": 1, "max": 256,
