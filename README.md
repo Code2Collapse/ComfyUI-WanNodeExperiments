@@ -257,3 +257,7 @@ shown. Saved workflows are unchanged.
 - **TemporalCausalVAEDecode** now returns the correct number of frames, 1+4(T-1) for T latent frames. Before, it returned too few: 77 instead of 81 with the defaults and 21 latents. The cross-fade also now lines up with the frames both windows really decode. Windows always share at least one latent frame. `temporal_overlap` is rounded up to the next overlap the causal VAE can produce (4n-3 frames), so the default 9 gives exactly 9. This is a bug fix: long clips decode to different (correct) frames than before.
 - **MotionMaxNoiseInit** now really uses RAFT. Before, RAFT failed at latent sizes that are not a multiple of 8 and quietly switched to Farneback. Flow is now computed at a multiple of 8 (at least 128 px) and scaled back. The RAFT model is built once and reused, with no new downloads. Default output changes because RAFT flow replaces Farneback (bug fix).
 - **motion_extrapolation** now works. The reference covers the first T-N latent frames, and its last motion repeats for the last N. Before, this setting had no effect. With the default of 0, nothing changes.
+
+## VACE merge in the VACE loader (2026-12-14)
+
+- WanVACELoader has a new optional `base_model`. Pick your base Wan model file there and the loader merges the VACE blocks into it, giving one VACE model for native samplers. Both files are held in RAM while loading. Left at `none`, the loader works as before.
