@@ -18,6 +18,16 @@ import logging
 import numpy as np
 import torch
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 log = logging.getLogger(__name__)
 
 
@@ -119,6 +129,7 @@ class WanAnchorColorMatchC2C:
             luts.append(ref_cdf)
         out = torch.empty_like(imgs)
         for i in range(imgs.shape[0]):
+            _c2c_interrupt_check()  # L9.525 Stop button
             src = (imgs[i].cpu().numpy() * 255.0).clip(0, 255).astype(np.uint8)
             res = np.empty_like(src)
             for c in range(3):

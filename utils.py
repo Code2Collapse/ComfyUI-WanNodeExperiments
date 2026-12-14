@@ -22,6 +22,16 @@ except Exception:
 from comfy.float import stochastic_rounding
 from .custom_linear import remove_lora_from_module
 import folder_paths
+
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 log = logging.getLogger(__name__)
 
@@ -422,6 +432,7 @@ def clip_encode_image_tiled(clip_vision, image, tiles=1, ratio=1.0):
         # get the embeds for each tile
         embeds_split = {}
         for i in image_split:
+            _c2c_interrupt_check()  # L9.525 Stop button
             encoded = encode_image_(clip_vision, i)
             if not hasattr(embeds_split, "last_hidden_state"):
                 embeds_split["last_hidden_state"] = encoded

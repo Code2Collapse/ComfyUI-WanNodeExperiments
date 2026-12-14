@@ -4,6 +4,16 @@ import cv2
 import numpy as np
 import torch
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def preprocess(
     img: np.ndarray, out_bbox, input_size: Tuple[int, int] = (192, 256)
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -70,6 +80,7 @@ def inference(model, img, bs=5):
 
     out1, out2 = [], []
     for i in range(input.shape[0] // bs):
+        _c2c_interrupt_check()  # L9.525 Stop button
         curr_batch_output = model(input[i*bs:(i+1)*bs])
         out1.append(curr_batch_output[0].float())
         out2.append(curr_batch_output[1].float())
@@ -105,6 +116,7 @@ def postprocess(outputs: List[np.ndarray],
     all_score = []
     for i in range(len(outputs)):
         # use simcc to decode
+        _c2c_interrupt_check()  # L9.525 Stop button
         simcc_x, simcc_y = outputs[i]
         keypoints, scores = decode(simcc_x, simcc_y, simcc_split_ratio)
 

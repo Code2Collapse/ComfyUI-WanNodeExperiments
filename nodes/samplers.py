@@ -30,6 +30,16 @@ from .freq_utils import get_freq_filter, freq_mix_3d
 import torchvision  # noqa: F401
 import cv2  # noqa: F401
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 CAT_SAMPLING = "WanNodeExperiments/Sampling"
 CAT_LONG = "WanNodeExperiments/LongVideo"
 
@@ -636,6 +646,7 @@ def _compute_flow_raft(frames):
         flows = []
         with torch.no_grad():
             for i in range(f.shape[0] - 1):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 out = model(f[i + 1:i + 2], f[i:i + 1])[-1]
                 flows.append(out[0])
         return torch.stack(flows, 0)

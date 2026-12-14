@@ -25,6 +25,16 @@ import os
 import numpy as np
 import torch
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 # OpenCV's EXR reader is gated behind this env var; set BEFORE importing cv2 use.
 os.environ.setdefault("OPENCV_IO_ENABLE_OPENEXR", "1")
 try:
@@ -227,6 +237,7 @@ class WNE_VideoImport:
             files = files[:cap]
         frames = []
         for f in files:
+            _c2c_interrupt_check()  # L9.525 Stop button
             arr = cv2.imread(f, cv2.IMREAD_UNCHANGED)
             if arr is None:
                 continue

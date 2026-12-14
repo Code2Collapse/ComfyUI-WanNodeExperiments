@@ -25,6 +25,16 @@ from comfy.utils import ProgressBar, common_upscale
 from comfy.clip_vision import clip_preprocess, ClipVisionModel
 import folder_paths
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 script_directory = os.path.dirname(os.path.abspath(__file__))
 
 device = mm.get_torch_device()
@@ -1825,6 +1835,7 @@ class WanAnimatePlusSCAIL2Embeds:
             return common_upscale(images.movedim(-1, 1), width, height, mode, crop).movedim(1, -1)
         resized = []
         for start in range(0, images.shape[0], chunk_size):
+            _c2c_interrupt_check()  # L9.525 Stop button
             chunk = images[start:start + chunk_size]
             resized.append(common_upscale(chunk.movedim(-1, 1), width, height, mode, crop).movedim(1, -1))
         return torch.cat(resized, dim=0)
@@ -1956,6 +1967,7 @@ class WanAnimatePlusSCAIL2Embeds:
         chunk_size = WanAnimatePlusSCAIL2Embeds._safe_frame_chunk_size(T, H, W, w_lat, h_lat, 7)
         binary_chunks = []
         for start in range(0, T, chunk_size):
+            _c2c_interrupt_check()  # L9.525 Stop button
             mask = rgb_video[start:start + chunk_size, :, :, :3].movedim(-1, 1).float()
             r = (mask[:, 0:1] > on_thresh).float()
             g = (mask[:, 1:2] > on_thresh).float()
@@ -2186,6 +2198,7 @@ class WanAnimatePlusSCAIL2Embeds:
                     prefix_ref_masks[out_idx] = mask
                 ref_mask_condition_used = any(mask is not None for mask in prefix_ref_masks)
             for i in range(prefix_ref_images.shape[0]):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 prefix_latent = self._encode_scail_20ch(vae, prefix_ref_images[i:i + 1], W, H, tiled_vae, scale=ref_strength).to(offload_device)
                 ref_latents.append(prefix_latent)
                 if i < len(prefix_ref_masks) and prefix_ref_masks[i] is not None:
@@ -2498,6 +2511,7 @@ class WanAnimatePlusEverAnimateEmbeds:
 
         latents = []
         for i in range(images.shape[0]):
+            _c2c_interrupt_check()  # L9.525 Stop button
             frame = WanAnimatePlusEverAnimateEmbeds._resize_video_bhwc(images[i:i + 1], width, height)
             frame = WanAnimatePlusEverAnimateEmbeds._to_cthw_pixels(frame).to(device=device, dtype=vae.dtype)
             lat = vae.encode([frame], device, tiled=tiled_vae)[0][:, :1].to(offload_device)
@@ -3521,6 +3535,7 @@ class WanVideoEncodeLatentBatch:
 
         latent_list = []
         for img in images:
+            _c2c_interrupt_check()  # L9.525 Stop button
             if enable_vae_tiling and tile_x is not None:
                 latent = vae.encode(img.unsqueeze(0).unsqueeze(0).permute(0, 4, 1, 2, 3), device=device, tiled=enable_vae_tiling, tile_size=(tile_x//vae.upsampling_factor, tile_y//vae.upsampling_factor), tile_stride=(tile_stride_x//vae.upsampling_factor, tile_stride_y//vae.upsampling_factor))
             else:

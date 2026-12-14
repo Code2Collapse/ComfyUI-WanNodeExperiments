@@ -32,6 +32,16 @@ from .._is_changed_util import hash_args_and_kwargs
 
 import folder_paths  # type: ignore
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 log = logging.getLogger("MEC.WanDirector")
 
 # ── Variant table ────────────────────────────────────────────────────
@@ -435,6 +445,7 @@ def _build_control_video(timeline_data_str: str, duration_frames: int,
                     with av.open(fp) as container:
                         vstream = container.streams.video[0]
                         for frame in container.decode(vstream):
+                            _c2c_interrupt_check()  # L9.525 Stop button
                             rgb = cv2.resize(frame.to_ndarray(format="rgb24"), (out_w, out_h))
                             img = rgb.astype(_np.float32) / 255.0
                             break
@@ -446,6 +457,7 @@ def _build_control_video(timeline_data_str: str, duration_frames: int,
                     vstream = container.streams.video[0]
                     idx = 0
                     for frame in container.decode(vstream):
+                        _c2c_interrupt_check()  # L9.525 Stop button
                         if idx >= want_end:
                             break
                         if idx >= trim:

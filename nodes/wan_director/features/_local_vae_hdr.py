@@ -25,6 +25,16 @@ from typing import Optional, Tuple
 import torch
 import torch.nn.functional as F
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 log = logging.getLogger("MEC.VAE_HDR")
 
 
@@ -127,6 +137,7 @@ def decode_wan_spatial_tiled(
     weight = torch.zeros((1, 1, out_H, out_W, 1), dtype=dtype)
 
     for h_start, h_end in h_tiles:
+        _c2c_interrupt_check()  # L9.525 Stop button
         for w_start, w_end in w_tiles:
             tile_latent = latents[:, :, :, h_start:h_end, w_start:w_end]
 

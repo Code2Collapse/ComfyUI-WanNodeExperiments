@@ -3,6 +3,16 @@ from .motion import process_tracks
 import numpy as np
 from typing import List, Tuple
 import torch
+
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
 FIXED_LENGTH = 121
 def pad_pts(tr):
     """Convert list of {x,y} to (FIXED_LENGTH,1,3) array, padding/truncating."""
@@ -70,6 +80,7 @@ def paint_point_track(
 
     for t in range(num_frames):
         # start from the original frame
+        _c2c_interrupt_check()  # L9.525 Stop button
         frame = video[t].copy()
 
         for i in range(num_points):

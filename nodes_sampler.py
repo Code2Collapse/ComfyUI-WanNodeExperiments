@@ -36,6 +36,16 @@ from comfy import model_management as mm
 from comfy.utils import ProgressBar, common_upscale
 from comfy.cli_args import args, LatentPreviewMethod
 
+
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 script_directory = os.path.dirname(os.path.abspath(__file__))
 
 device = mm.get_torch_device()
@@ -2683,6 +2693,7 @@ class WanVideoSampler:
                     encoded = []
                     vae.to(device)
                     for frame_idx in frame_indices:
+                        _c2c_interrupt_check()  # L9.525 Stop button
                         frame = _ea_preprocess_decoded_anchor_frame(video_cthw[:, frame_idx:frame_idx + 1])
                         encoded.append(vae.encode([frame], device, tiled=tiled_vae, pbar=False)[0][:, :1].to(device, dtype))
                     return encoded

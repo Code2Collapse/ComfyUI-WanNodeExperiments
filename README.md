@@ -247,3 +247,7 @@ shown. Saved workflows are unchanged.
 
 - WanMove Native, WanVideo Add Bindweave Embeds, WanVideo ATI Comfy and WanVideo Preview Embeds now say which input is missing and how to fix it (for example "connect the output of WanVideo ImageToVideo Encode"). Before, they stopped with a raw KeyError or IndexError.
 - The audio separator's install hint names the Python that runs ComfyUI, so it is correct on Linux too.
+
+## Stop button reaches long frame loops (2026-12-14, L9.525)
+
+- The Stop button now ends long per-frame work promptly instead of after the whole batch: latent batch encode, EverAnimate / SCAIL2 frame encode, resize and mask chunks, the Director control-video builder, spatially tiled VAE decode, RAFT flow, anchor colour match, image-sequence import, tiled CLIP encode, DWPose batches and ATI track painting. Each loop asks ComfyUI once per frame; results are unchanged (bit-identical outputs measured before/after). Upstream WanVideoWrapper copy under `wanwrapper/` is untouched.
