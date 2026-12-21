@@ -1560,7 +1560,7 @@ class TimelineEditor {
     /** True when the clip overlaps the visible frame range (+ a small margin):
      *  clips outside it are not laid out (virtualized DOM). */
     _inView(seg) {
-        const s = this.scrollFrames || 0, vis = this._visibleFrames(), m = vis * 0.05 + 1;
+        const s = this.scrollFrames || 0, vis = this._visibleFrames(), m = vis * 0.12 + 2;
         return seg.start + seg.length >= s - m && seg.start <= s + vis + m;
     }
 
@@ -2515,18 +2515,43 @@ class TimelineEditor {
     // Reconciles this.segLayerImg's children against this.segments, keyed by
     // seg.id so an in-progress drag / a loaded thumbnail / focus state never
     // gets clobbered by an unrelated edit elsewhere re-running render().
-    // Virtualized DOM (L7.13): a clip outside the visible frame range is not
-    // laid out — its div is hidden (or never created). Returns true = skip.
-    _virtSkip(rec, seg, idx) {
-        if (this._inView(seg)) {
+    // True DOM Virtualisation (L9.414): only clips inside the visible frame
+    // window (+ overscan) or currently being dragged stay mounted in the DOM.
+    // Off-screen clips are detached and their canvas backing stores released so
+    // mounted DOM nodes stay O(visible), never O(total clips).
+    _unmountSegDiv(map, key, rec) {
+        if (!rec) return;
+        try {
+            if (rec.waveCvs) { rec.waveCvs.width = 0; rec.waveCvs.height = 0; }
+            if (rec.filmCvs) { rec.filmCvs.width = 0; rec.filmCvs.height = 0; }
+            rec.el?.remove();
+        } catch (_) {}
+        map?.delete(key);
+    }
+
+    _virtSkip(map, key, rec, seg, idx, segType) {
+        const draggingThis = this.dragState?.type === "seg"
+            && this.dragState.segType === segType
+            && this.dragState.idx === idx;
+        if (this._inView(seg) || draggingThis) {
             if (rec && rec._virtHidden) { rec.el.style.display = ""; rec._virtHidden = false; }
             return false;
         }
-        if (rec) {
-            rec.idx = idx;
-            if (!rec._virtHidden) { rec.el.style.display = "none"; rec._virtHidden = true; }
-        }
+        if (rec) this._unmountSegDiv(map, key, rec);
         return true;
+    }
+
+    _virtStats() {
+        const autoTotal = V2_DEFS.reduce((acc, d) => acc + (this._segArr(d.key)?.length || 0), 0);
+        const byLayer = {
+            image: { mounted: this._segDivs?.size || 0, total: this.segments?.length || 0 },
+            audio: { mounted: this._audDivs?.size || 0, total: this.audioSegments?.length || 0 },
+            video: { mounted: this._vidDivs?.size || 0, total: this.motionSegments?.length || 0 },
+            auto:  { mounted: this._autoDivs?.size || 0, total: autoTotal },
+        };
+        const mounted = byLayer.image.mounted + byLayer.audio.mounted + byLayer.video.mounted + byLayer.auto.mounted;
+        const total = byLayer.image.total + byLayer.audio.total + byLayer.video.total + byLayer.auto.total;
+        return { mounted, total, byLayer };
     }
 
     _syncSegLayerImage() {
@@ -2537,7 +2562,7 @@ class TimelineEditor {
             const seg = this.segments[idx];
             seen.add(seg.id);
             let rec = this._segDivs.get(seg.id);
-            if (this._virtSkip(rec, seg, idx)) continue;
+            if (this._virtSkip(this._segDivs, seg.id, rec, seg, idx, "image")) continue;
             if (!rec) {
                 rec = this._makeSegDiv(seg);
                 this._segDivs.set(seg.id, rec);
@@ -2548,7 +2573,7 @@ class TimelineEditor {
         }
         // Remove divs for segments no longer present (deleted / undone).
         for (const [id, rec] of this._segDivs) {
-            if (!seen.has(id)) { try { rec.el.remove(); } catch (_) {} this._segDivs.delete(id); }
+            if (!seen.has(id)) this._unmountSegDiv(this._segDivs, id, rec);
         }
     }
 
@@ -2711,7 +2736,7 @@ class TimelineEditor {
             const seg = this.audioSegments[idx];
             seen.add(seg.id);
             let rec = this._audDivs.get(seg.id);
-            if (this._virtSkip(rec, seg, idx)) continue;
+            if (this._virtSkip(this._audDivs, seg.id, rec, seg, idx, "audio")) continue;
             if (!rec) {
                 rec = this._makeAudioSegDiv(seg);
                 this._audDivs.set(seg.id, rec);
@@ -2721,7 +2746,7 @@ class TimelineEditor {
             this._updateAudioSegDiv(rec, seg, idx);
         }
         for (const [id, rec] of this._audDivs) {
-            if (!seen.has(id)) { try { rec.el.remove(); } catch (_) {} this._audDivs.delete(id); }
+            if (!seen.has(id)) this._unmountSegDiv(this._audDivs, id, rec);
         }
     }
 
@@ -2791,7 +2816,7 @@ class TimelineEditor {
             const seg = this.motionSegments[idx];
             seen.add(seg.id);
             let rec = this._vidDivs.get(seg.id);
-            if (this._virtSkip(rec, seg, idx)) continue;
+            if (this._virtSkip(this._vidDivs, seg.id, rec, seg, idx, "video")) continue;
             if (!rec) {
                 rec = this._makeVideoSegDiv(seg);
                 this._vidDivs.set(seg.id, rec);
@@ -2801,7 +2826,7 @@ class TimelineEditor {
             this._updateVideoSegDiv(rec, seg, idx);
         }
         for (const [id, rec] of this._vidDivs) {
-            if (!seen.has(id)) { try { rec.el.remove(); } catch (_) {} this._vidDivs.delete(id); }
+            if (!seen.has(id)) this._unmountSegDiv(this._vidDivs, id, rec);
         }
     }
 
@@ -2876,7 +2901,7 @@ class TimelineEditor {
                 const mapKey = def.key + ":" + seg.id;
                 seen.add(mapKey);
                 let rec = this._autoDivs.get(mapKey);
-                if (this._virtSkip(rec, seg, idx)) continue;
+                if (this._virtSkip(this._autoDivs, mapKey, rec, seg, idx, def.key)) continue;
                 if (!rec) {
                     rec = this._makeAutoSegDiv(seg, def, li);
                     this._autoDivs.set(mapKey, rec);
@@ -2887,7 +2912,7 @@ class TimelineEditor {
             }
         }
         for (const [key, rec] of this._autoDivs) {
-            if (!seen.has(key)) { try { rec.el.remove(); } catch (_) {} this._autoDivs.delete(key); }
+            if (!seen.has(key)) this._unmountSegDiv(this._autoDivs, key, rec);
         }
     }
 
