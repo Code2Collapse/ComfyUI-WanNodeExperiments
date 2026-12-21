@@ -489,6 +489,34 @@ class MoECrossFadeRouter:
         return low_apply, opts.get("model_function_wrapper"), own
 
     @classmethod
+    def _track_device_lows(cls, m, model_low):
+        """L9.617: per-device low expert for core MultiGPU.
+
+        Core gives each extra device its own patcher whose additional_models (our ``wne_moe_low`` entry included) are
+        deep-cloned onto that device (comfy/model_patcher.py ``deepclone_multigpu`` / ``match_multigpu_clones``) and
+        loaded with the primary; ``comfy/samplers._calc_cond_batch_multigpu`` then calls the one shared
+        model_function_wrapper on every device with ``transformer_options["multigpu_thread_device"]``. Each device
+        patcher runs ``pre_run`` before sampling, so an ON_PRE_RUN callback (copied to every clone) records the
+        low-expert apply_model that belongs to that device. Returns the {device: apply_model} map, or None."""
+        uid = getattr(model_low, "clone_base_uuid", None)
+        if uid is None or not hasattr(m, "add_callback_with_key"):
+            return None
+        try:
+            from comfy.patcher_extension import CallbacksMP
+        except Exception:  # noqa: BLE001 - core without patcher_extension: no MultiGPU either
+            return None
+        per_device = {}
+
+        def _on_pre_run(patcher):
+            for p in patcher.get_additional_models_with_key(cls._LOW_KEY):
+                if getattr(p, "clone_base_uuid", None) == uid and getattr(p, "model", None) is not None:
+                    per_device[patcher.load_device] = p.model.apply_model
+                    return
+
+        m.add_callback_with_key(CallbacksMP.ON_PRE_RUN, cls._LOW_KEY, _on_pre_run)
+        return per_device
+
+    @classmethod
     def _low_cond(cls, c, low_to):
         """The sampling run's transformer_options (sigmas, cond_or_uncond, ...) with model_low's own patches,
         wrappers and callbacks in place of the high expert's."""
@@ -511,18 +539,27 @@ class MoECrossFadeRouter:
             low_apply = None
             low_wrapper = None
             low_to = None
+            device_lows = None
             if model_low is not None:
                 low_apply = getattr(getattr(model_low, "model", None), "apply_model", None)
                 low_apply, low_wrapper, low_to = self._attach_low(m, model, model_low, low_apply)
+                if low_to is not None:
+                    device_lows = self._track_device_lows(m, model_low)
 
             def _low(x, t, c, cond_or_uncond=None):
                 try:
+                    apply = low_apply
+                    if device_lows:
+                        # L9.617: core MultiGPU thread -> that device's deep-cloned low expert (single GPU: unset)
+                        dev = (c.get("transformer_options") or {}).get("multigpu_thread_device")
+                        if dev is not None:
+                            apply = device_lows.get(dev, low_apply)
                     if low_to is not None:
                         c = self._low_cond(c, low_to)
                     if low_wrapper is not None:
-                        return low_wrapper(low_apply, {"input": x, "timestep": t, "c": c,
-                                                       "cond_or_uncond": cond_or_uncond})
-                    return low_apply(x, t, **c)
+                        return low_wrapper(apply, {"input": x, "timestep": t, "c": c,
+                                                   "cond_or_uncond": cond_or_uncond})
+                    return apply(x, t, **c)
                 except Exception as exc:  # noqa: BLE001
                     # A22 L9.123 N7: this was swallowed and the node fell back to single-model smoothing, so a
                     # connected model_low quietly did nothing.
