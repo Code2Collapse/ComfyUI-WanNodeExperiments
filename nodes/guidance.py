@@ -456,17 +456,72 @@ class MoECrossFadeRouter:
         w = min(max(w, 0.0), 1.0)
         return w * w * (3 - 2 * w) if curve == "cubic" else w
 
+    # transformer_options keys that belong to ONE expert (its own patches / wrappers), not to the sampling run
+    _EXPERT_KEYS = ("patches", "patches_replace", "wrappers", "callbacks")
+    _LOW_KEY = "wne_moe_low"
+
+    @classmethod
+    def _attach_low(cls, m, model, model_low, low_apply):
+        """L9.414: make core load ``model_low`` for sampling and run it with its OWN options.
+
+        Core loads only the sampled patcher plus its ``additional_models`` (comfy/sampler_helpers.py
+        ``_prepare_sampling`` -> ``model.get_nested_additional_models()`` -> ``load_models_gpu``). model_low was never
+        registered, so it stayed on its offload device (device-mismatch error in the sampler) and its weight patches
+        (LoRA) were never applied. Returns (apply_fn, model_function_wrapper or None, transformer_options or None).
+        """
+        if not (hasattr(m, "set_additional_models") and hasattr(m, "get_additional_models_with_key")
+                and hasattr(model_low, "model_options") and hasattr(model_low, "patches")):
+            return low_apply, None, None          # not a core ModelPatcher (tests / foreign wrappers): unchanged path
+        if getattr(model_low, "model", None) is getattr(model, "model", None):
+            # Same BaseModel (the same file connected twice): core can patch one weight set at a time, loading both
+            # would unpatch the high expert. Keep the shared weights; a LoRA only on model_low cannot apply here.
+            same = getattr(model, "clone_has_same_weights", None)
+            if same is None or not same(model_low):
+                log.warning("[WanNodeExperiments] MoE Cross-Fade Router: model_low shares its weights with model; its "
+                            "own LoRA/weight patches cannot be applied at the same time. Load the low-noise expert "
+                            "from its own file.")
+            return low_apply, None, None
+        m.set_additional_models(cls._LOW_KEY, list(m.get_additional_models_with_key(cls._LOW_KEY)) + [model_low])
+        opts = model_low.model_options or {}
+        own = dict(opts.get("transformer_options") or {})
+        own["wrappers"] = dict(getattr(model_low, "wrappers", None) or {})
+        own["callbacks"] = dict(getattr(model_low, "callbacks", None) or {})
+        return low_apply, opts.get("model_function_wrapper"), own
+
+    @classmethod
+    def _low_cond(cls, c, low_to):
+        """The sampling run's transformer_options (sigmas, cond_or_uncond, ...) with model_low's own patches,
+        wrappers and callbacks in place of the high expert's."""
+        run = c.get("transformer_options") or {}
+        to = {k: v for k, v in run.items() if k not in cls._EXPERT_KEYS}
+        try:
+            import comfy.patcher_extension as pe
+            to = pe.merge_nested_dicts(to, low_to)
+        except Exception:  # noqa: BLE001 - core without patcher_extension: plain overlay
+            to.update(low_to)
+        c = dict(c)
+        c["transformer_options"] = to
+        return c
+
     def patch(self, model, switch_step, fade_window, fade_curve, model_low=None):
         try:
             m = compat.clone_model(model)
             step = _StepState()
             prev = {"out": None}
             low_apply = None
+            low_wrapper = None
+            low_to = None
             if model_low is not None:
                 low_apply = getattr(getattr(model_low, "model", None), "apply_model", None)
+                low_apply, low_wrapper, low_to = self._attach_low(m, model, model_low, low_apply)
 
-            def _low(x, t, c):
+            def _low(x, t, c, cond_or_uncond=None):
                 try:
+                    if low_to is not None:
+                        c = self._low_cond(c, low_to)
+                    if low_wrapper is not None:
+                        return low_wrapper(low_apply, {"input": x, "timestep": t, "c": c,
+                                                       "cond_or_uncond": cond_or_uncond})
                     return low_apply(x, t, **c)
                 except Exception as exc:  # noqa: BLE001
                     # A22 L9.123 N7: this was swallowed and the node fell back to single-model smoothing, so a
@@ -477,18 +532,19 @@ class MoECrossFadeRouter:
 
             def unet_wrapper(apply_model, args):
                 x, t, c = args["input"], args["timestep"], args["c"]
+                cou = args.get("cond_or_uncond")
                 idx = step.update(t)
                 w = self._weight(idx, switch_step, fade_window, fade_curve)
                 if low_apply is not None and w >= 1.0:
                     # A22 L9.123 N7: past the window the LOW expert predicts (it returned the high one)
-                    return _low(x, t, c)
+                    return _low(x, t, c, cou)
                 out = apply_model(x, t, **c)
                 if w <= 0.0 or w >= 1.0:
                     if low_apply is None:
                         prev["out"] = out.detach()
                     return out
                 if low_apply is not None:
-                    return (1.0 - w) * out + w * _low(x, t, c)
+                    return (1.0 - w) * out + w * _low(x, t, c, cou)
                 if prev["out"] is not None and prev["out"].shape == out.shape:
                     blended = (1.0 - 0.5 * w) * out + (0.5 * w) * prev["out"]
                 else:
