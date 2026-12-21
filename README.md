@@ -1,5 +1,7 @@
 # ComfyUI-WanNodeExperiments (WNE)
 
+- **2026-12-21 MoE Cross-Fade Router (L9.414):** a connected `model_low` expert is now loaded and offloaded by ComfyUI with sampling and its own LoRA/patches apply. Before, it crashed on GPU (CUDA/CPU mismatch) and its LoRA was ignored on CPU. Single-model use is bit-identical. Each expert now uses only its own patches. Real Wan 2.2 high/low image quality not yet verified; MultiGPU not yet supported for `model_low`.
+
 > **Recent changes (2026-11-29).** Every node now has input + output tooltips (and a mislabelled audio-loudness tooltip fixed). WanDirector no longer duplicates the global prompt when there are no local prompts. Shared theme module unified with the other packs.
 
 An R&D node pack for **Wan 2.2** (MoE DiT) — model loaders, text encoders, VAE,
