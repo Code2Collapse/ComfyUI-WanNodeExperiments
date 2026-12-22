@@ -33,6 +33,23 @@ ATTRIBUTION — foundational work this pack is derived from / inspired by
    https://gordonchen19.github.io/Prompt-Relay/
    Per-segment prompt-relay concepts used by the Director.
 
+5. ComfyUI-CustomNodePacks — Code2Collapse (same author)
+   https://github.com/Code2Collapse/ComfyUI-CustomNodePacks
+   License: Apache-2.0.
+   nodes/video/media_proxy.py (L9.404 alpha WebM proxy) is PORTED FROM its
+   nodes/c2c_video/routes.py and c2c_core/video/testmedia.py.
+
+6. ComfyUI-AusBoss — ausboss
+   https://github.com/ausboss/ComfyUI-AusBoss
+   License: MIT, Copyright (c) 2026 ausboss (web/c2c_ui/LICENSE-AUSBOSS.txt).
+   The shared C2C UI kit in web/c2c_ui/ (widget_card_core.js, widget_card.js,
+   scrub_input.js, help_card.js, brush_core.js) is adapted from its js/shared/.
+
+7. ComfyUI-Pixaroma — pixaroma
+   https://github.com/pixaroma/ComfyUI-Pixaroma
+   License: MIT (web/c2c_ui/LICENSE-PIXAROMA.txt).
+   Nodes 2.0 renderer detection / resize helpers in web/c2c_ui/nodes2.js.
+
 ============================================================================
 RESEARCH METHODS (implemented from public papers / reference code; credited
 per-node in source docstrings)
