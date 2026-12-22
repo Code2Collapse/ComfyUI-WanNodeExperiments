@@ -69,6 +69,7 @@ WEB_SAFE_EXTS = (".mp4", ".webm", ".m4v", ".ogv")
 
 _jobs: dict = {}
 _jobs_lock = threading.Lock()
+_alpha_probe: dict = {}          # key -> bool: does the source carry alpha (probed once per proxy key)
 
 
 def _input_dir() -> str:
@@ -357,7 +358,10 @@ def request_proxy(name: str, height: int = 720) -> dict:
     adst = os.path.join(_proxy_dir(), afname)
     with _jobs_lock:
         warning = (_jobs.get(key) or {}).get("warning")
-    out = _ready(key, fname, dst, afname, adst, warning)
+    if _stale_opaque(key, path, dst, adst, warning):
+        out = None                                   # a pre-L9.404 opaque .mp4 of an alpha source: rebuild as alpha
+    else:
+        out = _ready(key, fname, dst, afname, adst, warning)
     if out is not None:
         return out
     with _jobs_lock:
@@ -370,7 +374,7 @@ def request_proxy(name: str, height: int = 720) -> dict:
         job = _jobs.get(key)
         if job and job.get("status") == "building":
             return _building(key, job)
-        if job and job.get("status") == "ready":
+        if job and job.get("status") == "ready" and not (use_alpha and not os.path.isfile(adst)):
             # the build finished between the file check above and here: answer ready, never build it twice
             out = _ready(key, fname, dst, afname, adst, job.get("warning"))
             if out is not None:
@@ -395,17 +399,30 @@ def request_proxy(name: str, height: int = 720) -> dict:
     return resp
 
 
+def _stale_opaque(key: str, path: str, dst: str, adst: str, warning: str | None) -> bool:
+    """True when only an opaque H.264 proxy exists for a source WITH alpha and no fallback reason is known: an .mp4
+    cached before L9.404 (same key). The alpha probe runs once per key (cached), so an RGB source pays one PyAV open."""
+    if warning or os.path.isfile(adst) or not os.path.isfile(dst):
+        return False
+    has = _alpha_probe.get(key)
+    if has is None:
+        has = _source_has_alpha(path)
+        _alpha_probe[key] = has
+    return bool(has) and _alpha_encoder_available()
+
+
 def _ready(key: str, fname: str, dst: str, afname: str, adst: str, warning: str | None) -> dict | None:
-    """The "ready" answer when a proxy file exists (the H.264 one first: an RGB source answers exactly as before)."""
+    """The "ready" answer when a proxy file exists. The alpha .webm first (an RGB source never has one, so it answers
+    exactly as before); a stale opaque .mp4 must not hide a newer alpha proxy."""
+    if os.path.isfile(adst):
+        return {"ok": True, "status": "ready", "url": _alpha_view_url(afname),
+                "key": key, "progress": 1.0, "has_alpha": True, "alpha": True}
     if os.path.isfile(dst):
         out = {"ok": True, "status": "ready", "url": _view_url(fname),
                "key": key, "progress": 1.0}
         if warning:                                  # L9.404: an alpha source shown opaque says so
             out["warning"] = warning
         return out
-    if os.path.isfile(adst):
-        return {"ok": True, "status": "ready", "url": _alpha_view_url(afname),
-                "key": key, "progress": 1.0, "has_alpha": True, "alpha": True}
     return None
 
 
