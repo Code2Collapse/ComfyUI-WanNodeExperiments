@@ -1,5 +1,6 @@
 # ComfyUI-WanNodeExperiments (WNE)
 
+- **2026-12-22 Stop button (L9.525):** pressing Stop now ends long VAE encode/decode, video import, optical-flow, MotionMax, lip-sync, director and wrapper per-frame/per-chunk loops at the next frame instead of after the whole loop; video readers are released on Stop. Output is unchanged (checked on CPU against the previous version). Not yet checked with a real Stop click in the UI or with real model weights.
 - **2026-12-21 MoE Cross-Fade Router (L9.414):** a connected `model_low` expert is now loaded and offloaded by ComfyUI with sampling and its own LoRA/patches apply. Before, it crashed on GPU (CUDA/CPU mismatch) and its LoRA was ignored on CPU. Single-model use is bit-identical. Each expert now uses only its own patches. Real Wan 2.2 high/low image quality not yet verified; MultiGPU not yet supported for `model_low`.
 - **2026-12-21 MoE Cross-Fade Router MultiGPU (L9.617):** under core MultiGPU each extra GPU now calls its own copy of the `model_low` expert instead of the main GPU's copy (core already clones and loads `model_low` per device). Single-GPU output is unchanged. Checked on CPU with a simulated second device only; not yet run on real multi-GPU hardware.
 
