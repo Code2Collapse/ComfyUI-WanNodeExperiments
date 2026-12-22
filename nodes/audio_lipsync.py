@@ -45,6 +45,15 @@ _SEP_FILES = {
 }
 
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def _progress(node_id, step, pct, label):
     """Native-style progress: websocket message the JS bar listens to."""
     try:
@@ -148,6 +157,7 @@ class WNE_AdvancedAudioSeparator:
         if wave.ndim == 3 and wave.shape[0] > 1:
             vs, ins = [], []
             for b in range(wave.shape[0]):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 vb, ib = self._separate_one({"waveform": wave[b:b + 1], "sample_rate": sr},
                                             model, sr, unique_id)
                 vs.append(vb)

@@ -313,6 +313,7 @@ def _build_combined_audio(timeline_data_str: str, duration_frames: int,
     out = torch.zeros((channels, total), dtype=torch.float32)
 
     for seg in audio_segs:
+        _c2c_interrupt_check()  # L9.525 Stop button
         buf = None
         if seg.get("audioFile"):
             fp = os.path.join(folder_paths.get_input_directory(), seg["audioFile"])
@@ -408,6 +409,7 @@ def _build_control_video(timeline_data_str: str, duration_frames: int,
     n_clips = 0
 
     for seg in segs:
+        _c2c_interrupt_check()  # L9.525 Stop button
         fname = seg.get("videoFile") or seg.get("imageFile")
         fp = os.path.join(folder_paths.get_input_directory(), fname)
         if not os.path.exists(fp):

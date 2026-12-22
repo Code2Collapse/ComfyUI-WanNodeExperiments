@@ -28,6 +28,15 @@ offload_device = mm.unet_offload_device()
 
 script_directory = os.path.dirname(os.path.abspath(__file__))
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def generate_timestep_matrix(
         num_frames,
         step_template,
@@ -565,6 +574,7 @@ class WanVideoDiffusionForcingSampler:
 
         #region main loop start
         for i, timestep_i in enumerate(tqdm(step_matrix)):
+            _c2c_interrupt_check()  # L9.525 Stop button
             update_mask_i = step_update_mask[i]
             valid_interval_i = valid_interval[i]
             valid_interval_start, valid_interval_end = valid_interval_i

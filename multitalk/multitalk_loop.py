@@ -22,6 +22,15 @@ script_directory = os.path.dirname(os.path.abspath(__file__))
 device = mm.get_torch_device()
 offload_device = mm.unet_offload_device()
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def multitalk_loop(self, **kwargs):
     # Unpack kwargs into local variables
     (latent, total_steps, steps, start_step, end_step, shift, cfg, denoise_strength,
@@ -174,6 +183,7 @@ def multitalk_loop(self, **kwargs):
     log.info(f"Sampling {total_frames} frames in {estimated_iterations} windows, at {latent.shape[3]*vae_upscale_factor}x{latent.shape[2]*vae_upscale_factor} with {steps} steps")
 
     while True: # start video generation iteratively
+        _c2c_interrupt_check()  # L9.525 Stop button
         self.cache_state = [None, None]
 
         if mode == "skyreelsv3" and reference_keyframes is not None:

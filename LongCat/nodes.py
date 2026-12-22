@@ -8,6 +8,15 @@ device = mm.get_torch_device()
 offload_device = mm.unet_offload_device()
 
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 class WanVideoLongCatAvatarExtendEmbeds(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -197,6 +206,7 @@ class LongCatAvatarWhisperEmbeds:
         end_sample = int(end_time * sr)
 
         for audio in audio_inputs:
+            _c2c_interrupt_check()  # L9.525 Stop button
             audio_input = audio["waveform"]
             sample_rate = audio["sample_rate"]
             if sample_rate != sr:

@@ -128,6 +128,7 @@ def _resize(frames: np.ndarray, tw: int, th: int) -> np.ndarray:
         th = max(1, round(h * tw / w))
     out = np.empty((frames.shape[0], th, tw, frames.shape[3]), dtype=frames.dtype)
     for i in range(frames.shape[0]):
+        _c2c_interrupt_check()  # L9.525 Stop button
         out[i] = cv2.resize(frames[i], (tw, th), interpolation=cv2.INTER_AREA)
     return out
 
@@ -139,6 +140,7 @@ def _stack_frames(frames: list, clip: bool = True) -> np.ndarray:
     h0, w0 = frames[0].shape[:2]
     out = np.empty((len(frames), h0, w0, 3), dtype=np.float32)
     for i in range(len(frames)):
+        _c2c_interrupt_check()  # L9.525 Stop button
         f = frames[i]
         if f.shape[:2] != (h0, w0):
             f = cv2.resize(f, (w0, h0), interpolation=cv2.INTER_AREA)
@@ -212,17 +214,20 @@ class WNE_VideoImport:
             raise RuntimeError(f"could not open video: {path}")
         native_fps = vc.get(cv2.CAP_PROP_FPS) or 0.0
         frames, idx, taken = [], 0, 0
-        while True:
-            ok, fr = vc.read()
-            if not ok:
-                break
-            if idx >= skip and (idx - skip) % nth == 0:
-                frames.append(_bgr_to_rgb01(fr))
-                taken += 1
-                if cap and taken >= cap:
+        try:  # L9.525: release the capture when Stop raises mid-read
+            while True:
+                _c2c_interrupt_check()  # L9.525 Stop button
+                ok, fr = vc.read()
+                if not ok:
                     break
-            idx += 1
-        vc.release()
+                if idx >= skip and (idx - skip) % nth == 0:
+                    frames.append(_bgr_to_rgb01(fr))
+                    taken += 1
+                    if cap and taken >= cap:
+                        break
+                idx += 1
+        finally:
+            vc.release()
         return frames, (native_fps if native_fps > 0 else 24.0)
 
     def _load_exr_or_seq(self, path, cap, skip, nth, transform, exposure):

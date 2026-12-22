@@ -899,6 +899,7 @@ def _compute_flow_raft(frames):
         gray = (frames.mean(1).clamp(0, 1).cpu().numpy() * 255).astype("uint8")  # [T,H,W]
         flows = []
         for i in range(gray.shape[0] - 1):
+            _c2c_interrupt_check()  # L9.525 Stop button
             fl = cv2.calcOpticalFlowFarneback(gray[i + 1], gray[i], None, 0.5, 3, 15, 3, 5, 1.2, 0)
             flows.append(torch.from_numpy(fl).permute(2, 0, 1).float())
         return torch.stack(flows, 0).to(frames.device)
@@ -993,7 +994,9 @@ class MotionMaxNoiseInit:
 
             out = samples.clone()
             for b in range(B):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 for ti in range(1, T):
+                    _c2c_interrupt_check()  # L9.525 Stop button
                     fi = min(ti - 1, flows.shape[0] - 1)
                     warped = _warp(samples[b, :, ti - 1], flows[fi].to(samples.dtype))
                     out[b, :, ti] = (1.0 - flow_strength) * samples[b, :, ti] + flow_strength * warped

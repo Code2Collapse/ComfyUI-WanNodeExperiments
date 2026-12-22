@@ -3137,6 +3137,7 @@ class WanVideoVACEEncode:
         
         cat_latents = []
         for latent, refs in zip(latents, ref_images):
+            _c2c_interrupt_check()  # L9.525 Stop button
             if refs is not None:
                 if masks is None:
                     ref_latent = vae.encode(refs, device=device, tiled=tiled_vae)
@@ -3158,6 +3159,7 @@ class WanVideoVACEEncode:
         result_masks = []
         pbar = ProgressBar(len(masks))
         for mask, refs in zip(masks, ref_images):
+            _c2c_interrupt_check()  # L9.525 Stop button
             _c, depth, height, width = mask.shape
             new_depth = int((depth + 3) // VAE_STRIDE[0])
             height = 2 * (int(height) // (VAE_STRIDE[1] * 2))
@@ -3714,6 +3716,7 @@ class WanAnimatePlusBernini:
 
         # Collect reference images from named slots (reference_image_1 to reference_image_10)
         for i in range(1, 11):
+            _c2c_interrupt_check()  # L9.525 Stop button
             ref_img = kwargs.get(f"reference_image_{i}", None)
             if ref_img is not None:
                 img = _resize_long_edge(ref_img[0:1], ref_max_size)  # each slot is 1 image

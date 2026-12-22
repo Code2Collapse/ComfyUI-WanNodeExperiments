@@ -13,6 +13,15 @@ __all__ = [
 CACHE_T = 2
 
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 class CausalConv3d(nn.Conv3d):
     """
     Causal 3d convolusion.
@@ -519,6 +528,7 @@ class WanVAE_(nn.Module):
         iter_ = 1 + (t - 1) // 4
         ## 对encode输入的x，按时间拆分为1、4、4、4....
         for i in range(iter_):
+            _c2c_interrupt_check()  # L9.525 Stop button
             self._enc_conv_idx = [0]
             if i == 0:
                 out = self.encoder(
@@ -551,6 +561,7 @@ class WanVAE_(nn.Module):
         iter_ = z.shape[2]
         x = self.conv2(z)
         for i in range(iter_):
+            _c2c_interrupt_check()  # L9.525 Stop button
             self._conv_idx = [0]
             if i == 0:
                 out = self.decoder(

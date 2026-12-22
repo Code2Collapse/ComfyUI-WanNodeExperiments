@@ -12,6 +12,15 @@ from comfy.utils import ProgressBar
 import comfy.ops
 ops = comfy.ops.disable_weight_init
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def update_transformer(transformer, state_dict):
 
     concat_dim = 4
@@ -204,6 +213,7 @@ def pose_extract(pose_images, ref_image, dwpose_model, height, width, score_thre
             raise ValueError("No pose detected in reference image")
     prev_pose = None
     for img in tqdm(pose_images, desc="Pose Extraction", unit="image", total=len(pose_images)):
+        _c2c_interrupt_check()  # L9.525 Stop button
         try:
             pose = dwpose_model(img, score_threshold=score_threshold)
             if handle_not_detected == "repeat":

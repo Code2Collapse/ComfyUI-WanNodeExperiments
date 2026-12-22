@@ -7,6 +7,15 @@ from tqdm import tqdm
 from ...utils import log
 
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def np_bgr_to_tensor(img_np, dtype):
     img_rgb = cv2.cvtColor(img_np, cv2.COLOR_BGR2RGB) / 255.0 * 2 - 1
     return torch.tensor(img_rgb).permute(2, 0, 1).to(dtype=dtype)
@@ -118,6 +127,7 @@ def get_drive_expression_pd_fgc(
     motion_model = pd_fpg_motion.to(device=device)
     with tqdm(total=len(images)) as pbar:
         for frame, landmark in zip(images, landmarks):
+            _c2c_interrupt_check()  # L9.525 Stop button
             emo_image = warp_face_pd_fgc(frame, landmark, save_size=224)
             input_tensor = (
                 image_preprocess(emo_image, (224, 224), dtype)
@@ -157,6 +167,7 @@ def det_landmarks(face_aligner, frame_list, comfy_pbar):
 
     with tqdm(total=len(frame_list)) as pbar:
         for i, frame in enumerate(frame_list):
+            _c2c_interrupt_check()  # L9.525 Stop button
             faces = face_aligner.forward(frame)
             if len(faces) > 0:
                 face = sorted(
@@ -179,6 +190,7 @@ def det_landmarks(face_aligner, frame_list, comfy_pbar):
     save_landmark_list = []
     with tqdm(total=len(new_frame_list)) as pbar:
         for i, (frame, rect) in enumerate(zip(new_frame_list, rect_list)):
+            _c2c_interrupt_check()  # L9.525 Stop button
             if frame is None or rect is None:
                 save_frame_list.append(None)
                 save_landmark_list.append(None)

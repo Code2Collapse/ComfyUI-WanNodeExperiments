@@ -13,6 +13,15 @@ ops = comfy.ops.disable_weight_init
 
 CACHE_T = 2
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def check_is_instance(model, module_class):
     if isinstance(model, module_class):
         return True
@@ -1027,6 +1036,7 @@ class VideoVAE_(nn.Module):
             pbar = ProgressBar(iter_)
 
         for i in range(iter_):
+            _c2c_interrupt_check()  # L9.525 Stop button
             self._enc_conv_idx = [0]
             if i == 0:
                 out = self.encoder(x[:, :, :1, :, :],
@@ -1065,6 +1075,7 @@ class VideoVAE_(nn.Module):
             pass
 
         for i in tqdm(range(iter_), desc="WanVAE encoding frames", disable=not pbar):
+            _c2c_interrupt_check()  # L9.525 Stop button
             self._enc_conv_idx = [0]
             if i == 0:
                 out = self.encoder(x[:, :, :1, :, :],
@@ -1108,6 +1119,7 @@ class VideoVAE_(nn.Module):
         z_tail=z[:,:,-1,:,:].unsqueeze(2)
         x = torch.cat([self.conv2(z_head), self.conv2(z_tail)], dim=2)
         for i in range(iter_):
+            _c2c_interrupt_check()  # L9.525 Stop button
             self._conv_idx = [0]
             if i == 0:
                 out = self.decoder(x[:, :, i:i + 1, :, :],
@@ -1141,6 +1153,7 @@ class VideoVAE_(nn.Module):
             pass
         x = self.conv2(z)
         for i in tqdm(range(iter_), desc="WanVAE decoding frames", disable=not pbar):
+            _c2c_interrupt_check()  # L9.525 Stop button
             self._conv_idx = [0]
             if i == 0:
                 out = self.decoder(x[:, :, i:i + 1, :, :],
@@ -1256,6 +1269,7 @@ class WanVideoVAE(nn.Module):
         if pbar:
             pbar = ProgressBar(len(tasks))
         for h, h_, w, w_ in tqdm(tasks, desc="VAE decoding"):
+            _c2c_interrupt_check()  # L9.525 Stop button
             hidden_states_batch = hidden_states[:, :, :, h:h_, w:w_].to(computation_device)
             if end_:
                 hidden_states_batch = self.model.decode_2(hidden_states_batch).to(data_device)
@@ -1326,6 +1340,7 @@ class WanVideoVAE(nn.Module):
         if pbar:
             pbar = ProgressBar(len(tasks))
         for h, h_, w, w_ in tqdm(tasks, desc="VAE encoding"):
+            _c2c_interrupt_check()  # L9.525 Stop button
             hidden_states_batch = video[:, :, :, h:h_, w:w_].to(computation_device)
             if end_:
                 hidden_states_batch = self.model.encode_2(hidden_states_batch).to(data_device)
@@ -1388,6 +1403,7 @@ class WanVideoVAE(nn.Module):
         videos = [video.to("cpu") for video in videos]
         hidden_states = []
         for video in videos:
+            _c2c_interrupt_check()  # L9.525 Stop button
             video = video.unsqueeze(0)
             if tiled:
                 hidden_state = self.tiled_encode(video, device, tile_size, tile_stride, end_=end_, pbar=pbar)
@@ -1407,6 +1423,7 @@ class WanVideoVAE(nn.Module):
         hidden_states = [hidden_state.to("cpu") for hidden_state in hidden_states]
         videos = []
         for hidden_state in hidden_states:
+            _c2c_interrupt_check()  # L9.525 Stop button
             hidden_state = hidden_state.unsqueeze(0)
             if tiled:
                 video = self.tiled_decode(hidden_state, device, tile_size, tile_stride, end_=end_, pbar=pbar)
@@ -1472,6 +1489,7 @@ class VideoVAE38_(VideoVAE_):
         if pbar:
             pbar = ProgressBar(iter_)
         for i in tqdm(range(iter_), desc="WanVAE encoding frames", disable=not pbar):
+            _c2c_interrupt_check()  # L9.525 Stop button
             self._enc_conv_idx = [0]
             if i == 0:
                 out = self.encoder(x[:, :, :1, :, :],
@@ -1511,6 +1529,7 @@ class VideoVAE38_(VideoVAE_):
             pbar = ProgressBar(iter_)
         x = self.conv2(z)
         for i in tqdm(range(iter_), desc="WanVAE decoding frames", disable=not pbar):
+            _c2c_interrupt_check()  # L9.525 Stop button
             self._conv_idx = [0]
             if i == 0:
                 out = self.decoder(x[:, :, i:i + 1, :, :],

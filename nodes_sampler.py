@@ -3149,6 +3149,7 @@ class WanVideoSampler:
 
             try:
                 for chunk_idx in range(num_chunks):
+                    _c2c_interrupt_check()  # L9.525 Stop button
                     chunk_start = chunk_idx * stride_frames
                     chunk_seed = int.from_bytes(os.urandom(8), "little")
                     chunk_seeds.append(chunk_seed)
@@ -3298,6 +3299,7 @@ class WanVideoSampler:
         initial_noise_saved = None
 
         for iter_idx in range(iterations):
+            _c2c_interrupt_check()  # L9.525 Stop button
 
             # FreeInit noise reinitialization (after first iteration)
             if freeinit_args is not None and iter_idx > 0:

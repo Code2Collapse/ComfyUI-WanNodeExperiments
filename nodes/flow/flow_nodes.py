@@ -28,6 +28,15 @@ import torch
 from .flow_core import compute_flow, flow_warp, occlusion_mask, flow_to_image, RaftSize
 
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def _build_flow(frames: torch.Tensor, size: RaftSize, iters: int, device, chunk_size: int = 0) -> dict:
     cs = max(0, int(chunk_size or 0))
     fwd = compute_flow(frames, size=size, direction="forward", iters=iters, device=device, chunk_size=cs)
@@ -183,6 +192,7 @@ class WNE_FlowTemporalConsistency:
         out = [xb[0]]
         s = float(strength)
         for t in range(1, T):
+            _c2c_interrupt_check()  # L9.525 Stop button
             prev = out[t - 1].unsqueeze(0)        # [1,3,H,W] previous OUTPUT
             f = bwd[t - 1:t]                       # F_{t -> t-1}
             aligned = flow_warp(prev, f)          # previous content in frame-t geometry

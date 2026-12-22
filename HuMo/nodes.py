@@ -16,6 +16,15 @@ script_directory = os.path.dirname(os.path.abspath(__file__))
 device = mm.get_torch_device()
 offload_device = mm.unet_offload_device()
 
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def linear_interpolation_fps(features, input_fps, output_fps, output_len=None):
     features = features.transpose(1, 2)  # [1, C, T]
     seq_len = features.shape[2] / float(input_fps)
@@ -179,6 +188,7 @@ class HuMoEmbeds:
             window = 3000
             audio_prompts = []
             for i in range(0, audio_features.shape[-1], window):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 audio_prompt = model.encoder(audio_features[:,:,i:i+window], output_hidden_states=True).hidden_states
                 audio_prompt = torch.stack(audio_prompt, dim=2)
                 audio_prompts.append(audio_prompt)

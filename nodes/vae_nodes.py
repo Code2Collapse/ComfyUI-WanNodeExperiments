@@ -27,6 +27,15 @@ CAT_VAE = "WanNodeExperiments/VAE"
 # --------------------------------------------------------------------------- #
 # Shared decode helper
 # --------------------------------------------------------------------------- #
+def _c2c_interrupt_check():
+    """L9.525: raise ComfyUI's InterruptProcessingException when Stop was pressed; no-op outside ComfyUI."""
+    try:
+        import comfy.model_management as _c2c_mm
+    except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
+        return
+    _c2c_mm.throw_exception_if_processing_interrupted()
+
+
 def _tensor_fp(t) -> str:
     """IS_CHANGED part for a tensor input. Core passes LINKED inputs as None (constants only, execution.py
     get_input_data(..., None)) and its own cache key already covers them; a tensor passed directly is hashed.
@@ -417,6 +426,7 @@ class TemporalCausalVAEDecode:
             step = max(1, latent_window - lat_overlap)
             pieces = []  # (global pixel offset, frames)
             for start in range(0, T, step):
+                _c2c_interrupt_check()  # L9.525 Stop button
                 end = min(start + latent_window, T)
                 chunk = s[:, :, start:end]
                 dec = _as_nhwc(_vae_decode(vae, chunk, tile_size=spatial_tile_size, overlap=spatial_overlap))
