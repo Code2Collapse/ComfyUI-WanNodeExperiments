@@ -274,3 +274,4 @@ shown. Saved workflows are unchanged.
 ## Video Comparer keeps transparency (2026-12-22, L9.404)
 
 - Video Comparer (C2C): a source file with alpha (ProRes 4444, QuickTime Animation, PNG in MOV) now gets a VP9 WebM edit proxy with alpha instead of an opaque MP4, so the comparer shows the checkerboard through transparent areas. The proxy URL ends in `.webm` and carries `alpha=1`; the response also has `has_alpha` and `alpha`. Files without alpha use the same proxy as before. If the alpha encoder is missing, the old MP4 proxy is used and a `warning` says why. Pairs with ComfyUI-CustomNodePacks L9.404.
+- Fix: an alpha clip whose opaque MP4 proxy was cached before this update is now rebuilt with transparency on the next request, instead of showing the old opaque proxy until the temp folder is cleared.
