@@ -270,3 +270,7 @@ shown. Saved workflows are unchanged.
 ## VACE merge in the VACE loader (2026-12-14)
 
 - WanVACELoader has a new optional `base_model`. Pick your base Wan model file there and the loader merges the VACE blocks into it, giving one VACE model for native samplers. Both files are held in RAM while loading. Left at `none`, the loader works as before.
+
+## Video Comparer keeps transparency (2026-12-22, L9.404)
+
+- Video Comparer (C2C): a source file with alpha (ProRes 4444, QuickTime Animation, PNG in MOV) now gets a VP9 WebM edit proxy with alpha instead of an opaque MP4, so the comparer shows the checkerboard through transparent areas. The proxy URL ends in `.webm` and carries `alpha=1`; the response also has `has_alpha` and `alpha`. Files without alpha use the same proxy as before. If the alpha encoder is missing, the old MP4 proxy is used and a `warning` says why. Pairs with ComfyUI-CustomNodePacks L9.404.
