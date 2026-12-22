@@ -40,6 +40,304 @@ that may change shape between versions.
 
 ---
 
+## Nodes
+
+WanNodeExperiments registers **209 nodes**. Every node's parameters, defaults and tooltips are in [NODE_REFERENCE.md](NODE_REFERENCE.md), generated from the code, so it cannot drift. This list is generated from the same registration (`tools/c2c_readme_nodes.py` in the C2C workspace).
+
+### 🐺 C2C/🌊 Wan Experiments/Audio
+
+| Node | id | What it does |
+|---|---|---|
+| Advanced Audio Separator (Vocals) | [`WNE_AdvancedAudioSeparator`](NODE_REFERENCE.md#wne_advancedaudioseparator) | Isolate clean vocals (BS-RoFormer/Demucs/MDX) for lip-sync driving. |
+
+### 🐺 C2C/🌊 Wan Experiments/Code2Collapse/Sampling
+
+| Node | id | What it does |
+|---|---|---|
+| Frequency-Energy CFG (experimental, WNE) | [`WNE_FreqEnergyCFG`](NODE_REFERENCE.md#wne_freqenergycfg) | EXPERIMENTAL. |
+
+### 🐺 C2C/🌊 Wan Experiments/Director
+
+| Node | id | What it does |
+|---|---|---|
+| Wan Director | [`WanDirectorC2C`](NODE_REFERENCE.md#wandirectorc2c) | Visual timeline director for Wan 2.1 / 2.2 / Fun / Animate. |
+| Wan Director — Extra Args | [`WanDirectorExtraArgs`](NODE_REFERENCE.md#wandirectorextraargs) | Advanced quality stack for WanDirector (PAG/NAG/SLG/RIFLEx/FETA/cache/dynamic-CFG/phase-shift/multi-clip/prompt-relay/EverAnimate). |
+| Wan Director — Inspector | [`WanDirectorInspector`](NODE_REFERENCE.md#wandirectorinspector) | Reads the Wan Director's JSON status outputs (info / quality_recipe / tracks_program / guide_data) and renders a human-readable plan summary plus typed scalars (segment count, frame rate, prompt-relay flag, active-feature list). |
+
+### 🐺 C2C/🌊 Wan Experiments/Flow
+
+| Node | id | What it does |
+|---|---|---|
+| Flow Temporal Consistency — FlowVid/FRESCO (WNE) | [`WNE_FlowTemporalConsistency`](NODE_REFERENCE.md#wne_flowtemporalconsistency) | Lock frame-to-frame geometry / kill jitter: blends every frame with the occlusion-masked, flow-aligned PREVIOUS output frame (FlowVid/FRESCO forward-backward-consistency propagation). |
+| RAFT Optical Flow (WNE) | [`WNE_RAFTOpticalFlow`](NODE_REFERENCE.md#wne_raftopticalflow) | RAFT optical flow (torchvision, official) for an IMAGE video batch — forward+backward flow and forward-backward-consistency occlusion masks, the shared foundation for the FlowVid/FRESCO/TokenFlow consistency stages. |
+
+### 🐺 C2C/🌊 Wan Experiments/Guidance
+
+| Node | id | What it does |
+|---|---|---|
+| APG Guidance (WNE) | [`WNE_APGGuidance`](NODE_REFERENCE.md#wne_apgguidance) | Adaptive Projected Guidance: eliminate oversaturation at high CFG. |
+| CFG-Zero★ (WNE) | [`WNE_CFGZeroStar`](NODE_REFERENCE.md#wne_cfgzerostar) | CFG-Zero*: optimized uncond scale + early-step zero-init. |
+| High-Frequency Latent Injector (WNE) | [`WNE_HighFreqLatentInjector`](NODE_REFERENCE.md#wne_highfreqlatentinjector) | Inject conditional high-frequency texture during final steps. |
+| Rescale CFG · anti-burn (WNE) | [`WNE_RescaleCFG`](NODE_REFERENCE.md#wne_rescalecfg) | Rescale CFG to the conditional std (anti-burn). |
+| STG Spatiotemporal Skip Guidance (WNE) | [`WNE_STGGuidance`](NODE_REFERENCE.md#wne_stgguidance) | Spatiotemporal Skip Guidance: self-perturbation weak model. |
+| T5 Token Attention Amplifier (WNE) | [`WNE_T5AttentionAmplifier`](NODE_REFERENCE.md#wne_t5attentionamplifier) | Amplify salient T5 tokens / damp low-salience ones in cross-attention. |
+| Tangential-Damping CFG (WNE) | [`WNE_TangentialDampingCFG`](NODE_REFERENCE.md#wne_tangentialdampingcfg) | Tangential-damping CFG: damp the radial part of the negative branch. |
+| ZeResFDG Guidance · CADE 2.5 (WNE) | [`WNE_ZeResFDGuidance`](NODE_REFERENCE.md#wne_zeresfdguidance) | Frequency-decoupled + rescaled + zero-projected guidance (CADE 2.5). |
+
+### 🐺 C2C/🌊 Wan Experiments/Lip Sync
+
+| Node | id | What it does |
+|---|---|---|
+| InfiniteTalk V2V Lip-Sync | [`WNE_InfiniteTalkV2V`](NODE_REFERENCE.md#wne_infinitetalkv2v) | InfiniteTalk V2V lip-sync. |
+
+### 🐺 C2C/🌊 Wan Experiments/Loaders
+
+| Node | id | What it does |
+|---|---|---|
+| Wan GGUF Model Loader (WNE) | [`WNE_WanGGUFModelLoader`](NODE_REFERENCE.md#wne_wanggufmodelloader) | Load a GGUF-quantized Wan model as a native ComfyUI MODEL. |
+| Wan Model Loader · T2V/I2V (WNE) | [`WNE_WanModelLoader`](NODE_REFERENCE.md#wne_wanmodelloader) | Load a Wan 2.2 T2V/I2V diffusion model as native ComfyUI MODEL. |
+| Wan MoE Expert Loader · high/low (WNE) | [`WNE_WanMoEExpertLoader`](NODE_REFERENCE.md#wne_wanmoeexpertloader) | Load Wan 2.2 high-noise + low-noise MoE expert models. |
+| Wan VACE Loader (WNE) | [`WNE_WanVACELoader`](NODE_REFERENCE.md#wne_wanvaceloader) | Load a Wan VACE control module as native ComfyUI MODEL. |
+
+### 🐺 C2C/🌊 Wan Experiments/Long Video
+
+| Node | id | What it does |
+|---|---|---|
+| FreeLOC OOD Correction (WNE) | [`WNE_FreeLOCCorrection`](NODE_REFERENCE.md#wne_freeloccorrection) | FreeLOC VRPR + tiered sparse attention for long video. |
+| RIFLEx + UltraViCo Attention Decay (WNE) | [`WNE_UltraViCoAttentionDecay`](NODE_REFERENCE.md#wne_ultravicoattentiondecay) | UltraViCo logit decay + RIFLEx RoPE for long-video extrapolation. |
+
+### 🐺 C2C/🌊 Wan Experiments/Mask
+
+| Node | id | What it does |
+|---|---|---|
+| Draw Gaussian Noise On Image (WNE) | [`WNE_DrawGaussianNoiseOnImage`](NODE_REFERENCE.md#wne_drawgaussiannoiseonimage) | Fills the background (masked area) with Gaussian noise sampled using the mean and variance of the subject (unmasked) region. |
+
+### 🐺 C2C/🌊 Wan Experiments/Postprocess
+
+| Node | id | What it does |
+|---|---|---|
+| Face Mask From Pose Keypoints (WNE) | [`WNE_FaceMaskFromPoseKeypoints`](NODE_REFERENCE.md#wne_facemaskfromposekeypoints) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Wan Anchor Color-Match (anti-drift) | [`WanAnchorColorMatchC2C`](NODE_REFERENCE.md#wananchorcolormatchc2c) | Remove Wan colour/contrast DRIFT in long / extended / looped video by matching every frame to a fixed anchor (first frame or a wired reference), not to the previous frame — so bias never accumulates. |
+
+### 🐺 C2C/🌊 Wan Experiments/Sampling
+
+| Node | id | What it does |
+|---|---|---|
+| AnyFlow Any-Step Loader (WNE) | [`WNE_AnyFlowModelLoader`](NODE_REFERENCE.md#wne_anyflowmodelloader) | AnyFlow flow-map any-step schedule (4→32 NFE, monotonic). |
+| FreeInit Noise Reinit (WNE) | [`WNE_FreeInitNoise`](NODE_REFERENCE.md#wne_freeinitnoise) | FreeInit low-frequency noise reinitialization. |
+| MoE Cross-Fade Router (WNE) | [`WNE_MoECrossFadeRouter`](NODE_REFERENCE.md#wne_moecrossfaderouter) | Cross-fade across the MoE expert switch to remove boundary pops. |
+| MotionMax Flow Noise Init (WNE) | [`WNE_MotionMaxNoiseInit`](NODE_REFERENCE.md#wne_motionmaxnoiseinit) | Flow-guided noise structuring along reference motion (RAFT). |
+| Wan Flow Scheduler · sigmas (WNE) | [`WNE_WanFlowScheduler`](NODE_REFERENCE.md#wne_wanflowscheduler) | Wan flow-matching sigma schedule (shift) as native SIGMAS. |
+| Wan Model Sampling Shift (WNE) | [`WNE_WanModelSamplingShift`](NODE_REFERENCE.md#wne_wanmodelsamplingshift) | Apply Wan/SD3 flow-matching shift to the model sampling. |
+| Wan MoE-Aware Cache (WNE) | [`WNE_WanMoECache`](NODE_REFERENCE.md#wne_wanmoecache) | Per-expert TeaCache/MagCache with high→low boundary reset. |
+
+### 🐺 C2C/🌊 Wan Experiments/Text Encoders
+
+| Node | id | What it does |
+|---|---|---|
+| T5Gemma Encoder Loader (WNE) | [`WNE_WanT5GemmaLoader`](NODE_REFERENCE.md#wne_want5gemmaloader) | Load a converted T5Gemma encoder (safetensors or GGUF Q8_0) with selectable attention backend. |
+| T5Gemma Text Encode (WNE) | [`WNE_WanT5GemmaTextEncode`](NODE_REFERENCE.md#wne_want5gemmatextencode) | T5Gemma text encoding → CONDITIONING (last hidden states + mask + mean-pooled). |
+
+### 🐺 C2C/🌊 Wan Experiments/VAE
+
+| Node | id | What it does |
+|---|---|---|
+| 3D Anti-Alias Latent (WNE) | [`WNE_Latent3DAntiAlias`](NODE_REFERENCE.md#wne_latent3dantialias) | Edge-aware 3D anti-alias filter in latent space. |
+| RefDecoder VAE Decode (WNE) | [`WNE_RefDecoderVAEDecode`](NODE_REFERENCE.md#wne_refdecodervaedecode) | Reference-conditioned decode (pixel-space fallback): normal VAE decode, then 3D-Laplacian detail + colour-statistics transfer from the reference. |
+| Temporal Causal VAE Decode (WNE) | [`WNE_TemporalCausalVAEDecode`](NODE_REFERENCE.md#wne_temporalcausalvaedecode) | Temporal-overlap decode with pixel-space cross-fade (no strobing). |
+| Wan Locked Decode + Colour-Lock (WNE) | [`WNE_WanLockedDecode`](NODE_REFERENCE.md#wne_wanlockeddecode) | Largest-tile decode with per-window colour-lock to a reference. |
+| Wan VAE Decode · tiled (WNE) | [`WNE_WanVAEDecodeTiled`](NODE_REFERENCE.md#wne_wanvaedecodetiled) | Spatial+temporal tiled Wan VAE decode with graceful fallback. |
+| Wan VAE Encode · tiled (WNE) | [`WNE_WanVAEEncode`](NODE_REFERENCE.md#wne_wanvaeencode) | Encode video frames to a Wan latent (tiled, V2V/I2V). |
+| Wavelet Colour-Lock · WF-VAE (WNE) | [`WNE_WaveletColorLock`](NODE_REFERENCE.md#wne_waveletcolorlock) | Lock low-frequency wavelet subbands to a reference (kill tiling seams). |
+| YUV Colour-Lock Decode (WNE) | [`WNE_YUVColorLockDecode`](NODE_REFERENCE.md#wne_yuvcolorlockdecode) | Lock luma, colour-match chroma (or vice-versa) in YCbCr space. |
+
+### 🐺 C2C/🌊 Wan Experiments/Video
+
+| Node | id | What it does |
+|---|---|---|
+| Video Import — any format + EXR (WNE) | [`WNE_VideoImport`](NODE_REFERENCE.md#wne_videoimport) | Import ANY video (.mp4/.mov/.webm/.mkv/.avi/.gif…) or an OpenEXR file/sequence (linear-HDR, view-transformed to sRGB) or an image-sequence folder, as an IMAGE batch — the source for WanDirector control-video / the flow vid2vid editor. |
+
+### 🐺 C2C/🌊 Wan Experiments/Wan Animate Plus
+
+| Node | id | What it does |
+|---|---|---|
+| WanAnimatePlus AnimateEmbeds (WNE) | [`WNE_AP_WanAnimatePlus AnimateEmbeds`](NODE_REFERENCE.md#wne_ap_wananimateplusanimateembeds) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus Bernini (WNE) | [`WNE_AP_WanAnimatePlus Bernini`](NODE_REFERENCE.md#wne_ap_wananimateplusbernini) | Bernini in-context conditioning for Wan2.x models. |
+| WanAnimatePlus BlockSwap (WNE) | [`WNE_AP_WanAnimatePlus BlockSwap`](NODE_REFERENCE.md#wne_ap_wananimateplusblockswap) | Settings for block swapping, reduces VRAM use by swapping blocks to CPU memory |
+| WanAnimatePlus ClipVisionEncode (WNE) | [`WNE_AP_WanAnimatePlus ClipVisionEncode`](NODE_REFERENCE.md#wne_ap_wananimateplusclipvisionencode) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus ClipVisionEncode V2 (WNE) | [`WNE_AP_WanAnimatePlus ClipVisionEncode V2`](NODE_REFERENCE.md#wne_ap_wananimateplusclipvisionencodev2) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus ContextOptions (WNE) | [`WNE_AP_WanAnimatePlus ContextOptions`](NODE_REFERENCE.md#wne_ap_wananimatepluscontextoptions) | Context options for WanVideo, allows splitting the video into context windows and attemps blending them for longer generations than the model and memory otherwise would allow. |
+| WanAnimatePlus Decode (WNE) | [`WNE_AP_WanAnimatePlus Decode`](NODE_REFERENCE.md#wne_ap_wananimateplusdecode) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus Encode (WNE) | [`WNE_AP_WanAnimatePlus Encode`](NODE_REFERENCE.md#wne_ap_wananimateplusencode) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus EverAnimate Embeds (WNE) | [`WNE_AP_WanAnimatePlus EverAnimate Embeds`](NODE_REFERENCE.md#wne_ap_wananimatepluseveranimateembeds) | EverAnimate conditioning bundle for segmented WanAnimatePlus sampling. |
+| WanAnimatePlus LoraSelect (WNE) | [`WNE_AP_WanAnimatePlus LoraSelect`](NODE_REFERENCE.md#wne_ap_wananimateplusloraselect) | Select a LoRA model from ComfyUI/models/loras |
+| WanAnimatePlus LoraSelectMulti (WNE) | [`WNE_AP_WanAnimatePlus LoraSelectMulti`](NODE_REFERENCE.md#wne_ap_wananimateplusloraselectmulti) | Select a LoRA model from ComfyUI/models/loras |
+| WanAnimatePlus ModelLoader (WNE) | [`WNE_AP_WanAnimatePlus ModelLoader`](NODE_REFERENCE.md#wne_ap_wananimateplusmodelloader) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus Sampler (WNE) | [`WNE_AP_WanAnimatePlus Sampler`](NODE_REFERENCE.md#wne_ap_wananimateplussampler) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus SamplerExtraArgs (WNE) | [`WNE_AP_WanAnimatePlus SamplerExtraArgs`](NODE_REFERENCE.md#wne_ap_wananimateplussamplerextraargs) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus SamplerFromSettings (WNE) | [`WNE_AP_WanAnimatePlus SamplerFromSettings`](NODE_REFERENCE.md#wne_ap_wananimateplussamplerfromsettings) | Utility node with no other functionality than to look cleaner, useful for the live preview as the main sampler node has become a messy monster |
+| WanAnimatePlus SamplerSettings (WNE) | [`WNE_AP_WanAnimatePlus SamplerSettings`](NODE_REFERENCE.md#wne_ap_wananimateplussamplersettings) | Node to output all settings and inputs for the WanVideoSamplerFromSettings -node |
+| WanAnimatePlus Samplerv2 (WNE) | [`WNE_AP_WanAnimatePlus Samplerv2`](NODE_REFERENCE.md#wne_ap_wananimateplussamplerv2) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus SCAIL_2 Embeds (WNE) | [`WNE_AP_WanAnimatePlus SCAIL_2 Embeds`](NODE_REFERENCE.md#wne_ap_wananimateplusscail_2embeds) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus Scheduler (WNE) | [`WNE_AP_WanAnimatePlus Scheduler`](NODE_REFERENCE.md#wne_ap_wananimateplusscheduler) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus Schedulerv2 (WNE) | [`WNE_AP_WanAnimatePlus Schedulerv2`](NODE_REFERENCE.md#wne_ap_wananimateplusschedulerv2) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus SetBlockSwap (WNE) | [`WNE_AP_WanAnimatePlus SetBlockSwap`](NODE_REFERENCE.md#wne_ap_wananimateplussetblockswap) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus SetLoRAs (WNE) | [`WNE_AP_WanAnimatePlus SetLoRAs`](NODE_REFERENCE.md#wne_ap_wananimateplussetloras) | Sets the LoRA weights to be used directly in linear layers of the model, this does NOT merge LoRAs |
+| WanAnimatePlus TextEncodeCached (WNE) | [`WNE_AP_WanAnimatePlus TextEncodeCached`](NODE_REFERENCE.md#wne_ap_wananimateplustextencodecached) | Encodes text prompts into text embeddings. |
+| WanAnimatePlus TorchCompileSettings (WNE) | [`WNE_AP_WanAnimatePlus TorchCompileSettings`](NODE_REFERENCE.md#wne_ap_wananimateplustorchcompilesettings) | torch.compile settings, when connected to the model loader, torch.compile of the selected layers is attempted. |
+| WanAnimatePlus Uni3C ControlnetLoader (WNE) | [`WNE_AP_WanAnimatePlus Uni3C ControlnetLoader`](NODE_REFERENCE.md#wne_ap_wananimateplusuni3ccontrolnetloader) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus Uni3C Embeds (WNE) | [`WNE_AP_WanAnimatePlus Uni3C Embeds`](NODE_REFERENCE.md#wne_ap_wananimateplusuni3cembeds) | Vendored from wuwukaka's ComfyUI-WanAnimatePlus, re-registered here so this pack is self-contained. |
+| WanAnimatePlus VAELoader (WNE) | [`WNE_AP_WanAnimatePlus VAELoader`](NODE_REFERENCE.md#wne_ap_wananimateplusvaeloader) | Loads Wan VAE model from 'ComfyUI/models/vae' |
+
+### 🐺 C2C/🌊 Wan Experiments/Wan Video Wrapper
+
+| Node | id | What it does |
+|---|---|---|
+| (Down)load Wav2Vec Model (WNE) | [`WNE_DownloadAndLoadWav2VecModel`](NODE_REFERENCE.md#wne_downloadandloadwav2vecmodel) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| (Download)Load NLF Model (WNE) | [`WNE_DownloadAndLoadNLFModel`](NODE_REFERENCE.md#wne_downloadandloadnlfmodel) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Create CFG Schedule Float List (WNE) | [`WNE_CreateCFGScheduleFloatList`](NODE_REFERENCE.md#wne_createcfgschedulefloatlist) | Helper node to generate a list of floats that can be used to schedule cfg scale for the steps, outside the set range cfg is set to 1.0 |
+| Create Schedule Float List (WNE) | [`WNE_CreateScheduleFloatList`](NODE_REFERENCE.md#wne_createschedulefloatlist) | Helper node to generate a list of floats that can be used to schedule things like cfg and lora scale per step |
+| Draw ArcFace Landmarks (WNE) | [`WNE_DrawArcFaceLandmarks`](NODE_REFERENCE.md#wne_drawarcfacelandmarks) | Draw face landmarks on an image for visualization/debugging |
+| Draw NLF Poses (WNE) | [`WNE_DrawNLFPoses`](NODE_REFERENCE.md#wne_drawnlfposes) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Dummy Comfy Wan Model Object (WNE) | [`WNE_DummyComfyWanModelObject`](NODE_REFERENCE.md#wne_dummycomfywanmodelobject) | Helper node to create empty Wan model to use with BasicScheduler -node to get sigmas |
+| Extract Start Frames For Continuations (WNE) | [`WNE_ExtractStartFramesForContinuations`](NODE_REFERENCE.md#wne_extractstartframesforcontinuations) | Extracts the first N frames from a video sequence for continuations. |
+| FantasyTalking Model Loader (WNE) | [`WNE_FantasyTalkingModelLoader`](NODE_REFERENCE.md#wne_fantasytalkingmodelloader) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| FantasyTalking Wav2Vec Embeds (WNE) | [`WNE_FantasyTalkingWav2VecEmbeds`](NODE_REFERENCE.md#wne_fantasytalkingwav2vecembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| HuMo Embeds (WNE) | [`WNE_HuMoEmbeds`](NODE_REFERENCE.md#wne_humoembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Load Lynx Resampler (WNE) | [`WNE_LoadLynxResampler`](NODE_REFERENCE.md#wne_loadlynxresampler) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Load NLF Model (WNE) | [`WNE_LoadNLFModel`](NODE_REFERENCE.md#wne_loadnlfmodel) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Load VQVAE (WNE) | [`WNE_LoadVQVAE`](NODE_REFERENCE.md#wne_loadvqvae) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Lynx Encode Face IP (WNE) | [`WNE_LynxEncodeFaceIP`](NODE_REFERENCE.md#wne_lynxencodefaceip) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Lynx InsightFace Crop (WNE) | [`WNE_LynxInsightFaceCrop`](NODE_REFERENCE.md#wne_lynxinsightfacecrop) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Mocha Embeds (WNE) | [`WNE_MochaEmbeds`](NODE_REFERENCE.md#wne_mochaembeds) | Input for MoCha model: https://github.com/Orange-3DV-Team/MoCha |
+| MTV Crafter Encode Poses (WNE) | [`WNE_MTVCrafterEncodePoses`](NODE_REFERENCE.md#wne_mtvcrafterencodeposes) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Multi/InfiniteTalk Model Loader (WNE) | [`WNE_MultiTalkModelLoader`](NODE_REFERENCE.md#wne_multitalkmodelloader) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Multi/InfiniteTalk Wav2vec2 Embeds (WNE) | [`WNE_MultiTalkWav2VecEmbeds`](NODE_REFERENCE.md#wne_multitalkwav2vecembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| MultiTalk Silent Embeds (WNE) | [`WNE_MultiTalkSilentEmbeds`](NODE_REFERENCE.md#wne_multitalksilentembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| NLF Predict (WNE) | [`WNE_NLFPredict`](NODE_REFERENCE.md#wne_nlfpredict) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Normalize Audio Loudness (WNE) | [`WNE_NormalizeAudioLoudness`](NODE_REFERENCE.md#wne_normalizeaudioloudness) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Qwen Loader (WNE) | [`WNE_QwenLoader`](NODE_REFERENCE.md#wne_qwenloader) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| ReCamMaster Pose Visualizer (WNE) | [`WNE_ReCamMasterPoseVisualizer`](NODE_REFERENCE.md#wne_recammasterposevisualizer) | Visualizes the camera poses, from Animatediff-Evolved CameraCtrl Pose or a .txt file with RealEstate camera intrinsics and coordinates, in a 3D plot. |
+| TextImageEncodeQwenVL (WNE) | [`WNE_TextImageEncodeQwenVL`](NODE_REFERENCE.md#wne_textimageencodeqwenvl) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Wan Video Prompt Extender (WNE) | [`WNE_WanVideoPromptExtender`](NODE_REFERENCE.md#wne_wanvideopromptextender) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Wan Video Prompt Extender Select (WNE) | [`WNE_WanVideoPromptExtenderSelect`](NODE_REFERENCE.md#wne_wanvideopromptextenderselect) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanMove Native (WNE) | [`WNE_WanMove_native`](NODE_REFERENCE.md#wne_wanmove_native) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add Bindweave Embeds (WNE) | [`WNE_WanVideoAddBindweaveEmbeds`](NODE_REFERENCE.md#wne_wanvideoaddbindweaveembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add Control Embeds (WNE) | [`WNE_WanVideoAddControlEmbeds`](NODE_REFERENCE.md#wne_wanvideoaddcontrolembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add Dual Control Embeds (WNE) | [`WNE_WanVideoAddDualControlEmbeds`](NODE_REFERENCE.md#wne_wanvideoadddualcontrolembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add Extra Latent (WNE) | [`WNE_WanVideoAddExtraLatent`](NODE_REFERENCE.md#wne_wanvideoaddextralatent) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add FlashVSR Input (WNE) | [`WNE_WanVideoAddFlashVSRInput`](NODE_REFERENCE.md#wne_wanvideoaddflashvsrinput) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add LucyEdit Latents (WNE) | [`WNE_WanVideoAddLucyEditLatents`](NODE_REFERENCE.md#wne_wanvideoaddlucyeditlatents) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add Lynx Embeds (WNE) | [`WNE_WanVideoAddLynxEmbeds`](NODE_REFERENCE.md#wne_wanvideoaddlynxembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add OneToAll Extend Embeds (WNE) | [`WNE_WanVideoAddOneToAllExtendEmbeds`](NODE_REFERENCE.md#wne_wanvideoaddonetoallextendembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add OneToAll Pose Embeds (WNE) | [`WNE_WanVideoAddOneToAllPoseEmbeds`](NODE_REFERENCE.md#wne_wanvideoaddonetoallposeembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add OneToAll Reference Embeds (WNE) | [`WNE_WanVideoAddOneToAllReferenceEmbeds`](NODE_REFERENCE.md#wne_wanvideoaddonetoallreferenceembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add Pusa Noise (WNE) | [`WNE_WanVideoAddPusaNoise`](NODE_REFERENCE.md#wne_wanvideoaddpusanoise) | Adds latent and timestep noise multipliers when using flowmatch_pusa |
+| WanVideo Add S2V Embeds (WNE) | [`WNE_WanVideoAddS2VEmbeds`](NODE_REFERENCE.md#wne_wanvideoadds2vembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add SCAIL Pose Embeds (WNE) | [`WNE_WanVideoAddSCAILPoseEmbeds`](NODE_REFERENCE.md#wne_wanvideoaddscailposeembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add SCAIL Reference Embeds (WNE) | [`WNE_WanVideoAddSCAILReferenceEmbeds`](NODE_REFERENCE.md#wne_wanvideoaddscailreferenceembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add StandIn Latent (WNE) | [`WNE_WanVideoAddStandInLatent`](NODE_REFERENCE.md#wne_wanvideoaddstandinlatent) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add SteadyDancer Embeds (WNE) | [`WNE_WanVideoAddSteadyDancerEmbeds`](NODE_REFERENCE.md#wne_wanvideoaddsteadydancerembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add StoryMem Latents (WNE) | [`WNE_WanVideoAddStoryMemLatents`](NODE_REFERENCE.md#wne_wanvideoaddstorymemlatents) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Add TTMLatents (WNE) | [`WNE_WanVideoAddTTMLatents`](NODE_REFERENCE.md#wne_wanvideoaddttmlatents) | https://github.com/time-to-move/TTM |
+| WanVideo Add WanMove Tracks (WNE) | [`WNE_WanVideoAddWanMoveTracks`](NODE_REFERENCE.md#wne_wanvideoaddwanmovetracks) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Animate Embeds (WNE) | [`WNE_WanVideoAnimateEmbeds`](NODE_REFERENCE.md#wne_wanvideoanimateembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Apply NAG (WNE) | [`WNE_WanVideoApplyNAG`](NODE_REFERENCE.md#wne_wanvideoapplynag) | Adds NAG prompt embeds to original prompt embeds: 'https://github.com/ChenDarYen/Normalized-Attention-Guidance' |
+| WanVideo ATI Comfy (WNE) | [`WNE_WanVideoATI_comfy`](NODE_REFERENCE.md#wne_wanvideoati_comfy) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo ATI Tracks (WNE) | [`WNE_WanVideoATITracks`](NODE_REFERENCE.md#wne_wanvideoatitracks) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo ATI Tracks Visualize (WNE) | [`WNE_WanVideoATITracksVisualize`](NODE_REFERENCE.md#wne_wanvideoatitracksvisualize) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Block List (WNE) | [`WNE_WanVideoBlockList`](NODE_REFERENCE.md#wne_wanvideoblocklist) | Comma separated list of blocks to apply block swap to, can also use ranges like '0-5' or '0,2,3-5' etc., can be connected to the dense_blocks input of 'WanVideoSetRadialAttention' node |
+| WanVideo Block Swap (WNE) | [`WNE_WanVideoBlockSwap`](NODE_REFERENCE.md#wne_wanvideoblockswap) | Settings for block swapping, reduces VRAM use by swapping blocks to CPU memory |
+| WanVideo CLIP Text Encoder Loader (WNE) | [`WNE_LoadWanVideoClipTextEncoder`](NODE_REFERENCE.md#wne_loadwanvideocliptextencoder) | Loads Wan clip_vision model from 'ComfyUI/models/clip_vision' |
+| WanVideo ClipVision Encode (WNE) | [`WNE_WanVideoClipVisionEncode`](NODE_REFERENCE.md#wne_wanvideoclipvisionencode) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Combine Embeds (WNE) | [`WNE_WanVideoCombineEmbeds`](NODE_REFERENCE.md#wne_wanvideocombineembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Context Options (WNE) | [`WNE_WanVideoContextOptions`](NODE_REFERENCE.md#wne_wanvideocontextoptions) | Context options for WanVideo, allows splitting the video into context windows and attemps blending them for longer generations than the model and memory otherwise would allow. |
+| WanVideo Control Embeds (WNE) | [`WNE_WanVideoControlEmbeds`](NODE_REFERENCE.md#wne_wanvideocontrolembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Controlnet Apply (WNE) | [`WNE_WanVideoControlnet`](NODE_REFERENCE.md#wne_wanvideocontrolnet) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Controlnet Loader (WNE) | [`WNE_WanVideoControlnetLoader`](NODE_REFERENCE.md#wne_wanvideocontrolnetloader) | Loads ControlNet model from 'https://huggingface.co/collections/TheDenk/wan21-controlnets-68302b430411dafc0d74d2fc' |
+| WanVideo Decode (WNE) | [`WNE_WanVideoDecode`](NODE_REFERENCE.md#wne_wanvideodecode) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Draw WanMove Tracks (WNE) | [`WNE_WanVideoWanDrawWanMoveTracks`](NODE_REFERENCE.md#wne_wanvideowandrawwanmovetracks) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo EasyCache (WNE) | [`WNE_WanVideoEasyCache`](NODE_REFERENCE.md#wne_wanvideoeasycache) | EasyCache for WanVideoWrapper, source https://github.com/H-EmbodVis/EasyCache |
+| WanVideo Empty Embeds (WNE) | [`WNE_WanVideoEmptyEmbeds`](NODE_REFERENCE.md#wne_wanvideoemptyembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Encode (WNE) | [`WNE_WanVideoEncode`](NODE_REFERENCE.md#wne_wanvideoencode) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Encode Latent Batch (WNE) | [`WNE_WanVideoEncodeLatentBatch`](NODE_REFERENCE.md#wne_wanvideoencodelatentbatch) | Encodes a batch of images individually to create a latent video batch where each video is a single frame, useful for I2V init purposes, for example as multiple context window inits |
+| WanVideo Enhance-A-Video (WNE) | [`WNE_WanVideoEnhanceAVideo`](NODE_REFERENCE.md#wne_wanvideoenhanceavideo) | https://github.com/NUS-HPC-AI-Lab/Enhance-A-Video |
+| WanVideo Experimental Args (WNE) | [`WNE_WanVideoExperimentalArgs`](NODE_REFERENCE.md#wne_wanvideoexperimentalargs) | Experimental stuff |
+| WanVideo Extra Model Select (WNE) | [`WNE_WanVideoExtraModelSelect`](NODE_REFERENCE.md#wne_wanvideoextramodelselect) | Extra model to load and add to the main model, ie. |
+| WanVideo FlashVSR Decoder Loader (WNE) | [`WNE_WanVideoFlashVSRDecoderLoader`](NODE_REFERENCE.md#wne_wanvideoflashvsrdecoderloader) | Loads Wan VAE model from 'ComfyUI/models/vae' |
+| WanVideo Free Init Args (WNE) | [`WNE_WanVideoFreeInitArgs`](NODE_REFERENCE.md#wne_wanvideofreeinitargs) | https://github.com/TianxingWu/FreeInit; FreeInit, a concise yet effective method to improve temporal consistency of videos generated by diffusion models |
+| WanVideo FunCamera Embeds (WNE) | [`WNE_WanVideoFunCameraEmbeds`](NODE_REFERENCE.md#wne_wanvideofuncameraembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Image Resize To Closest (WNE) | [`WNE_WanVideoImageResizeToClosest`](NODE_REFERENCE.md#wne_wanvideoimageresizetoclosest) | Resizes image to the closest supported resolution based on aspect ratio and max pixels, according to the original code |
+| WanVideo ImageClip Encode (Deprecated) (WNE) | [`WNE_WanVideoImageClipEncode`](NODE_REFERENCE.md#wne_wanvideoimageclipencode) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo ImageToVideo Encode (WNE) | [`WNE_WanVideoImageToVideoEncode`](NODE_REFERENCE.md#wne_wanvideoimagetovideoencode) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Latent ReScale (WNE) | [`WNE_WanVideoLatentReScale`](NODE_REFERENCE.md#wne_wanvideolatentrescale) | Rescale latents to match the expected range for encoding or decoding between native ComfyUI VAE and the WanVideoWrapper VAE. |
+| WanVideo Long I2V Multi/InfiniteTalk (WNE) | [`WNE_WanVideoImageToVideoMultiTalk`](NODE_REFERENCE.md#wne_wanvideoimagetovideomultitalk) | Enables Multi/InfiniteTalk long video generation sampling method, the video is created in windows with overlapping frames. |
+| WanVideo Long SkyReelsV3 A2V (WNE) | [`WNE_WanVideoImageToVideoSkyreelsv3_audio`](NODE_REFERENCE.md#wne_wanvideoimagetovideoskyreelsv3_audio) | Enables Multi/InfiniteTalk long video generation sampling method, the video is created in windows with overlapping frames. |
+| WanVideo LongCat Avatar Extend Embeds (WNE) | [`WNE_WanVideoLongCatAvatarExtendEmbeds`](NODE_REFERENCE.md#wne_wanvideolongcatavatarextendembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Loop Args (WNE) | [`WNE_WanVideoLoopArgs`](NODE_REFERENCE.md#wne_wanvideoloopargs) | Looping through latent shift as shown in https://github.com/YisuiTT/Mobius/ |
+| WanVideo Lora Block Edit (WNE) | [`WNE_WanVideoLoraBlockEdit`](NODE_REFERENCE.md#wne_wanvideolorablockedit) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Lora Select (WNE) | [`WNE_WanVideoLoraSelect`](NODE_REFERENCE.md#wne_wanvideoloraselect) | Select a LoRA model from ComfyUI/models/loras |
+| WanVideo Lora Select By Name (WNE) | [`WNE_WanVideoLoraSelectByName`](NODE_REFERENCE.md#wne_wanvideoloraselectbyname) | Select a LoRA model from ComfyUI/models/loras |
+| WanVideo Lora Select Multi (WNE) | [`WNE_WanVideoLoraSelectMulti`](NODE_REFERENCE.md#wne_wanvideoloraselectmulti) | Select a LoRA model from ComfyUI/models/loras |
+| WanVideo MagCache (WNE) | [`WNE_WanVideoMagCache`](NODE_REFERENCE.md#wne_wanvideomagcache) | MagCache for WanVideoWrapper, source https://github.com/Zehong-Ma/MagCache |
+| WanVideo MiniMax Remover Embeds (WNE) | [`WNE_WanVideoMiniMaxRemoverEmbeds`](NODE_REFERENCE.md#wne_wanvideominimaxremoverembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Model Loader (WNE) | [`WNE_WanVideoModelLoader`](NODE_REFERENCE.md#wne_wanvideomodelloader) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo MTV Crafter Motion (WNE) | [`WNE_WanVideoAddMTVMotion`](NODE_REFERENCE.md#wne_wanvideoaddmtvmotion) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Pass Images From Samples (WNE) | [`WNE_WanVideoPassImagesFromSamples`](NODE_REFERENCE.md#wne_wanvideopassimagesfromsamples) | Gets possible already decoded images from the samples dictionary, used with Multi/InfiniteTalk sampling |
+| WanVideo Phantom Embeds (WNE) | [`WNE_WanVideoPhantomEmbeds`](NODE_REFERENCE.md#wne_wanvideophantomembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Preview Embeds (WNE) | [`WNE_WanVideoPreviewEmbeds`](NODE_REFERENCE.md#wne_wanvideopreviewembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo RealisDance Latents (WNE) | [`WNE_WanVideoRealisDanceLatents`](NODE_REFERENCE.md#wne_wanvideorealisdancelatents) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo ReCamMaster Camera Embed (WNE) | [`WNE_WanVideoReCamMasterCameraEmbed`](NODE_REFERENCE.md#wne_wanvideorecammastercameraembed) | https://github.com/KwaiVGI/ReCamMaster |
+| WanVideo ReCamMaster Default Camera (WNE) | [`WNE_WanVideoReCamMasterDefaultCamera`](NODE_REFERENCE.md#wne_wanvideorecammasterdefaultcamera) | https://github.com/KwaiVGI/ReCamMaster |
+| WanVideo ReCamMaster Generate Orbit Camera (WNE) | [`WNE_WanVideoReCamMasterGenerateOrbitCamera`](NODE_REFERENCE.md#wne_wanvideorecammastergenerateorbitcamera) | https://github.com/KwaiVGI/ReCamMaster |
+| WanVideo RoPE Function (WNE) | [`WNE_WanVideoRoPEFunction`](NODE_REFERENCE.md#wne_wanvideoropefunction) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Sampler (WNE) | [`WNE_WanVideoSampler`](NODE_REFERENCE.md#wne_wanvideosampler) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Sampler From Settings (WNE) | [`WNE_WanVideoSamplerFromSettings`](NODE_REFERENCE.md#wne_wanvideosamplerfromsettings) | Utility node with no other functionality than to look cleaner, useful for the live preview as the main sampler node has become a messy monster |
+| WanVideo Sampler Settings (WNE) | [`WNE_WanVideoSamplerSettings`](NODE_REFERENCE.md#wne_wanvideosamplersettings) | Node to output all settings and inputs for the WanVideoSamplerFromSettings -node |
+| WanVideo Sampler v2 (WNE) | [`WNE_WanVideoSamplerv2`](NODE_REFERENCE.md#wne_wanvideosamplerv2) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Scheduler (WNE) | [`WNE_WanVideoScheduler`](NODE_REFERENCE.md#wne_wanvideoscheduler) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Scheduler v2 (WNE) | [`WNE_WanVideoSchedulerv2`](NODE_REFERENCE.md#wne_wanvideoschedulerv2) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Set Attention Mode Override (WNE) | [`WNE_WanVideoSetAttentionModeOverride`](NODE_REFERENCE.md#wne_wanvideosetattentionmodeoverride) | Override the attention mode for the model for specific step and/or block range |
+| WanVideo Set BlockSwap (WNE) | [`WNE_WanVideoSetBlockSwap`](NODE_REFERENCE.md#wne_wanvideosetblockswap) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Set LoRAs (WNE) | [`WNE_WanVideoSetLoRAs`](NODE_REFERENCE.md#wne_wanvideosetloras) | Sets the LoRA weights to be used directly in linear layers of the model, this does NOT merge LoRAs |
+| WanVideo Set Radial Attention (WNE) | [`WNE_WanVideoSetRadialAttention`](NODE_REFERENCE.md#wne_wanvideosetradialattention) | Sets radial attention parameters, dense attention refers to normal attention |
+| WanVideo Sigma To Step (WNE) | [`WNE_WanVideoSigmaToStep`](NODE_REFERENCE.md#wne_wanvideosigmatostep) | Simply passes a float value as an integer, used to set start/end steps with sigma threshold |
+| WanVideo SLG (WNE) | [`WNE_WanVideoSLG`](NODE_REFERENCE.md#wne_wanvideoslg) | Skips uncond on the selected blocks |
+| WanVideo SVIPro Embeds (WNE) | [`WNE_WanVideoSVIProEmbeds`](NODE_REFERENCE.md#wne_wanvideosviproembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo T5 Text Encoder Loader (WNE) | [`WNE_LoadWanVideoT5TextEncoder`](NODE_REFERENCE.md#wne_loadwanvideot5textencoder) | Loads Wan text_encoder model from 'ComfyUI/models/LLM' |
+| WanVideo TeaCache (WNE) | [`WNE_WanVideoTeaCache`](NODE_REFERENCE.md#wne_wanvideoteacache) | Patch WanVideo model to use TeaCache. |
+| WanVideo TextEmbed Bridge (WNE) | [`WNE_WanVideoTextEmbedBridge`](NODE_REFERENCE.md#wne_wanvideotextembedbridge) | Bridge between ComfyUI native text embedding and WanVideoWrapper text embedding |
+| WanVideo TextEncode (WNE) | [`WNE_WanVideoTextEncode`](NODE_REFERENCE.md#wne_wanvideotextencode) | Encodes text prompts into text embeddings. |
+| WanVideo TextEncode Cached (WNE) | [`WNE_WanVideoTextEncodeCached`](NODE_REFERENCE.md#wne_wanvideotextencodecached) | Encodes text prompts into text embeddings. |
+| WanVideo TextEncodeSingle (WNE) | [`WNE_WanVideoTextEncodeSingle`](NODE_REFERENCE.md#wne_wanvideotextencodesingle) | Encodes text prompt into text embedding. |
+| WanVideo Tiny VAE Loader (WNE) | [`WNE_WanVideoTinyVAELoader`](NODE_REFERENCE.md#wne_wanvideotinyvaeloader) | Loads Wan VAE model from 'ComfyUI/models/vae_approx' |
+| WanVideo Torch Compile Settings (WNE) | [`WNE_WanVideoTorchCompileSettings`](NODE_REFERENCE.md#wne_wanvideotorchcompilesettings) | torch.compile settings, when connected to the model loader, torch.compile of the selected layers is attempted. |
+| WanVideo UltraVico Settings (WNE) | [`WNE_WanVideoUltraVicoSettings`](NODE_REFERENCE.md#wne_wanvideoultravicosettings) | Set UltraVico parameters, attention mode still needs to be set to sageattn_ultravico, https://github.com/thu-ml/DiT-Extrapolation |
+| WanVideo Uni3C Controlnet Loader (WNE) | [`WNE_WanVideoUni3C_ControlnetLoader`](NODE_REFERENCE.md#wne_wanvideouni3c_controlnetloader) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Uni3C Embeds (WNE) | [`WNE_WanVideoUni3C_embeds`](NODE_REFERENCE.md#wne_wanvideouni3c_embeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo UniAnimate DWPose Detector (WNE) | [`WNE_WanVideoUniAnimateDWPoseDetector`](NODE_REFERENCE.md#wne_wanvideounianimatedwposedetector) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo UniAnimate Pose Input (WNE) | [`WNE_WanVideoUniAnimatePoseInput`](NODE_REFERENCE.md#wne_wanvideounianimateposeinput) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo UniLumos Embeds (WNE) | [`WNE_WanVideoUniLumosEmbeds`](NODE_REFERENCE.md#wne_wanvideounilumosembeds) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo VACE Encode (WNE) | [`WNE_WanVideoVACEEncode`](NODE_REFERENCE.md#wne_wanvideovaceencode) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo VACE Module Select (WNE) | [`WNE_WanVideoVACEModelSelect`](NODE_REFERENCE.md#wne_wanvideovacemodelselect) | VACE model to use when not using model that has it included, loaded from 'ComfyUI/models/diffusion_models' |
+| WanVideo VACE Start To End Frame (WNE) | [`WNE_WanVideoVACEStartToEndFrame`](NODE_REFERENCE.md#wne_wanvideovacestarttoendframe) | Helper node to create start/end frame batch and masks for VACE |
+| WanVideo VAE Loader (WNE) | [`WNE_WanVideoVAELoader`](NODE_REFERENCE.md#wne_wanvideovaeloader) | Loads Wan VAE model from 'ComfyUI/models/vae' |
+| WanVideo VRAM Management (WNE) | [`WNE_WanVideoVRAMManagement`](NODE_REFERENCE.md#wne_wanvideovrammanagement) | Alternative offloading method from DiffSynth-Studio, more aggressive in reducing memory use than block swapping, but can be slower |
+| WanVideoSampler v2 Extra Args (WNE) | [`WNE_WanVideoSamplerExtraArgs`](NODE_REFERENCE.md#wne_wanvideosamplerextraargs) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Wav2vec2 Model Loader (WNE) | [`WNE_Wav2VecModelLoader`](NODE_REFERENCE.md#wne_wav2vecmodelloader) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| Whisper Model Loader (WNE) | [`WNE_WhisperModelLoader`](NODE_REFERENCE.md#wne_whispermodelloader) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+
+### 🐺 C2C/🌊 Wan Experiments/Wan Video Wrapper/Ovi
+
+| Node | id | What it does |
+|---|---|---|
+| Ovi MMAudio VAE Loader (WNE) | [`WNE_OviMMAudioVAELoader`](NODE_REFERENCE.md#wne_ovimmaudiovaeloader) | Loads MMAudio VAE for Ovi audio generation |
+| WanVideo Add MMAudio To Latents (WNE) | [`WNE_WanVideoAddOviAudioToLatents`](NODE_REFERENCE.md#wne_wanvideoaddoviaudiotolatents) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Decode Ovi Audio (WNE) | [`WNE_WanVideoDecodeOviAudio`](NODE_REFERENCE.md#wne_wanvideodecodeoviaudio) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Empty MMAudio Latents (WNE) | [`WNE_WanVideoEmptyMMAudioLatents`](NODE_REFERENCE.md#wne_wanvideoemptymmaudiolatents) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Encode Ovi Audio (WNE) | [`WNE_WanVideoEncodeOviAudio`](NODE_REFERENCE.md#wne_wanvideoencodeoviaudio) | Vendored from Kijai's ComfyUI-WanVideoWrapper, re-registered here so this pack is self-contained. |
+| WanVideo Ovi CFG (WNE) | [`WNE_WanVideoOviCFG`](NODE_REFERENCE.md#wne_wanvideoovicfg) | Adds Ovi negative text embeddings and audio CFG scale to the text embeddings dictionary |
+
 ## Node groups
 
 ### `WanNodeExperiments/Loaders`, `/TextEncoders`, `/VAE`
