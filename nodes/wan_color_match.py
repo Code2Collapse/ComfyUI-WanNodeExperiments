@@ -7,13 +7,11 @@ anchor (the first frame, or a wired reference) instead of letting each chunk dri
 relative to the previous one — so bias can't compound chunk-to-chunk.
 
 Standalone post-process (does NOT touch the sampler), so it's safe to wire after
-any Wan sampler/decoder. Pure torch + optional cv2 for histogram matching.
+any Wan sampler/decoder. Torch + NumPy only.
 
 Author: Code2Collapse. Licensed under the Apache License, Version 2.0.
 """
 from __future__ import annotations
-
-import logging
 
 import numpy as np
 import torch
@@ -26,9 +24,6 @@ def _c2c_interrupt_check():
     except Exception:  # noqa: BLE001 - stand-alone / tests without ComfyUI
         return
     _c2c_mm.throw_exception_if_processing_interrupted()
-
-
-log = logging.getLogger(__name__)
 
 
 def _mean_std_match(frame: torch.Tensor, ref_mean, ref_std, src_mean=None, src_std=None):
@@ -52,7 +47,7 @@ class WanAnchorColorMatchC2C:
         "Remove Wan colour/contrast DRIFT in long / extended / looped video by "
         "matching every frame to a fixed anchor (first frame or a wired reference), "
         "not to the previous frame — so bias never accumulates. Wire after the VAE "
-        "decode. mean_std = fast Reinhard transfer; histogram = stronger (needs cv2)."
+        "decode. mean_std = fast Reinhard transfer; histogram = stronger, matched at 16 bit."
     )
 
     @classmethod
@@ -66,7 +61,7 @@ class WanAnchorColorMatchC2C:
                 }),
                 "method": (["mean_std", "histogram"], {
                     "default": "mean_std",
-                    "tooltip": "mean_std = fast per-channel Reinhard transfer; histogram = per-channel CDF match (stronger, needs OpenCV).",
+                    "tooltip": "mean_std = fast per-channel Reinhard transfer; histogram = per-channel CDF match at 16 bit (stronger).",
                 }),
                 "strength": ("FLOAT", {"default": 1.0, "min": 0.0, "max": 1.0, "step": 0.01,
                     "tooltip": "0 = no change, 1 = full match to the anchor."}),
@@ -105,12 +100,8 @@ class WanAnchorColorMatchC2C:
             anchor_frame = imgs[0]
 
         if method == "histogram":
-            try:
-                import cv2
-                out = self._histogram_match(imgs, anchor_frame, strength, cv2)
-                return (torch.cat([out, alpha.to(out)], -1) if rgba else out,)
-            except Exception as exc:  # noqa: BLE001
-                log.warning("[WanAnchorColorMatch] histogram unavailable (%s); falling back to mean_std.", exc)
+            out = self._histogram_match(imgs, anchor_frame, strength)
+            return (torch.cat([out, alpha.to(out)], -1) if rgba else out,)
 
         ref_mean = anchor_frame.reshape(-1, 3).mean(0)
         ref_std = anchor_frame.reshape(-1, 3).std(0)
@@ -121,25 +112,29 @@ class WanAnchorColorMatchC2C:
         return (torch.cat([out, alpha.to(out)], -1) if rgba else out,)
 
     @staticmethod
-    def _histogram_match(imgs, anchor_frame, strength, cv2):
-        ref = (anchor_frame.cpu().numpy() * 255.0).clip(0, 255).astype(np.uint8)
-        # per-channel CDF lookup from the anchor
-        luts = []
+    def _histogram_match(imgs, anchor_frame, strength):
+        """Per-channel CDF match at 16 bit. Between the levels the anchor really has the curve is linear, so an 8-bit
+        anchor does not band a smooth frame; the anchor frame itself comes back unchanged."""
+        top = 65535
+
+        def codes(x):
+            return (x.detach().cpu().numpy().astype(np.float64) * top + 0.5).astype(np.int64).reshape(-1, 3)
+
+        ref = codes(anchor_frame)
+        curves = []
         for c in range(3):
-            ref_hist = cv2.calcHist([ref], [c], None, [256], [0, 256]).flatten()
-            ref_cdf = np.cumsum(ref_hist) / max(1.0, ref_hist.sum())
-            luts.append(ref_cdf)
+            hist = np.bincount(ref[:, c], minlength=top + 1)
+            levels = np.flatnonzero(hist)
+            curves.append((np.cumsum(hist)[levels] / ref.shape[0], levels / top))
         out = torch.empty_like(imgs)
         for i in range(imgs.shape[0]):
             _c2c_interrupt_check()  # L9.525 Stop button
-            src = (imgs[i].cpu().numpy() * 255.0).clip(0, 255).astype(np.uint8)
-            res = np.empty_like(src)
+            src = codes(imgs[i])
+            res = np.empty(src.shape, np.float32)
             for c in range(3):
-                src_hist = cv2.calcHist([src], [c], None, [256], [0, 256]).flatten()
-                src_cdf = np.cumsum(src_hist) / max(1.0, src_hist.sum())
-                mapping = np.interp(src_cdf, luts[c], np.arange(256)).astype(np.uint8)
-                res[..., c] = mapping[src[..., c]]
-            res_t = torch.from_numpy(res.astype(np.float32) / 255.0)
+                cdf = np.cumsum(np.bincount(src[:, c], minlength=top + 1)) / src.shape[0]
+                res[:, c] = np.interp(cdf, *curves[c]).astype(np.float32)[src[:, c]]
+            res_t = torch.from_numpy(res.reshape(tuple(imgs[i].shape))).to(imgs)
             out[i] = (imgs[i] * (1.0 - strength) + res_t * strength).clamp(0, 1)
         return out
 

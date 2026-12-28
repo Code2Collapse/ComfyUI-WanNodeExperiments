@@ -1047,7 +1047,7 @@ Fills the background (masked area) with Gaussian noise sampled using the mean an
 
 **Shown in the menu as:** Wan Anchor Color-Match (anti-drift)
 
-Remove Wan colour/contrast DRIFT in long / extended / looped video by matching every frame to a fixed anchor (first frame or a wired reference), not to the previous frame — so bias never accumulates. Wire after the VAE decode. mean_std = fast Reinhard transfer; histogram = stronger (needs cv2).
+Remove Wan colour/contrast DRIFT in long / extended / looped video by matching every frame to a fixed anchor (first frame or a wired reference), not to the previous frame — so bias never accumulates. Wire after the VAE decode. mean_std = fast Reinhard transfer; histogram = stronger, matched at 16 bit.
 
 **Source:** `ComfyUI-WanNodeExperiments/nodes/wan_color_match.py`  
 **Provenance:** none named (no PORTED FROM header, no CREDITS / NOTICE section names this file)
@@ -1058,7 +1058,7 @@ Remove Wan colour/contrast DRIFT in long / extended / looped video by matching e
 |---|---|---|---|
 | `images` | `IMAGE` |  | Video frames [B,H,W,C] to color-match against the chosen anchor frame. |
 | `anchor` | choice: `first_frame`, `last_frame`, `reference` | default `"first_frame"` | Colour target every frame is matched to. 'reference' uses the wired reference image. |
-| `method` | choice: `mean_std`, `histogram` | default `"mean_std"` | mean_std = fast per-channel Reinhard transfer; histogram = per-channel CDF match (stronger, needs OpenCV). |
+| `method` | choice: `mean_std`, `histogram` | default `"mean_std"` | mean_std = fast per-channel Reinhard transfer; histogram = per-channel CDF match at 16 bit (stronger). |
 | `strength` | `FLOAT` | default `1.0`, range 0.0…1.0, step 0.01 | 0 = no change, 1 = full match to the anchor. |
 
 **Optional inputs**
