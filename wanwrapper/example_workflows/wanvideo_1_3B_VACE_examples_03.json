@@ -3176,7 +3176,7 @@
           "link": null
         },
         {
-          "name": "vace_model",
+          "name": "extra_model",
           "shape": 7,
           "type": "VACEPATH",
           "link": 392
@@ -3276,7 +3276,7 @@
       "inputs": [],
       "outputs": [
         {
-          "name": "vace_model",
+          "name": "extra_model",
           "type": "VACEPATH",
           "links": [
             392
