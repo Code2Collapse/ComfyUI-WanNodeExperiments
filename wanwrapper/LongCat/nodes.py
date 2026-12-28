@@ -13,6 +13,8 @@ class WanVideoLongCatAvatarExtendEmbeds(io.ComfyNode):
         return io.Schema(
             node_id="WanVideoLongCatAvatarExtendEmbeds",
             category="WanVideoWrapper",
+            description="Prepares the next segment of a LongCat Avatar video: takes the overlap from the previous "
+                        "segment and the matching part of the speech.",
             inputs=[
                 io.Latent.Input("prev_latents", tooltip="Full previous latents to be used to continue generation, continuation frames are selected based on 'overlap' parameter"),
                 io.Custom("MULTITALK_EMBEDS").Input("audio_embeds", tooltip="Full length audio embeddings"),
@@ -56,6 +58,7 @@ class WanVideoLongCatAvatarExtendEmbeds(io.ComfyNode):
             new_audio_embed["ref_target_masks"] = ref_target_masks[:, frames_processed:frames_processed+num_frames, :]
 
         prev_samples = prev_latents["samples"].clone()
+        latent_overlap = 0
         if overlap != 0:
             latent_overlap = (overlap - 1) // 4 + 1
             prev_samples = prev_samples[:, :, -latent_overlap:]
