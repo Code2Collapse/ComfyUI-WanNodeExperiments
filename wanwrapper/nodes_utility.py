@@ -721,6 +721,7 @@ class DrawGaussianNoiseOnImage:
     DESCRIPTION = "Fills the background (masked area) with Gaussian noise sampled using the mean and variance of the subject (unmasked) region."
 
     def apply(self, image, mask, device="cpu", seed=0):
+        image = image[..., :3]      # an RGBA picture: the colour is filled, the result is RGB
         B, H, W, C = image.shape
         BM, HM, WM = mask.shape
 

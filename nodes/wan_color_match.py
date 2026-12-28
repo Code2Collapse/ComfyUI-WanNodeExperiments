@@ -91,12 +91,14 @@ class WanAnchorColorMatchC2C:
     def match(self, images, anchor, method, strength, reference=None):
         if images is None or images.shape[0] == 0 or strength <= 0.0:
             return (images,)
-        imgs = images.float().clamp(0, 1)
+        rgba = images.shape[-1] > 3
+        alpha = images[..., 3:].float()                     # matched on the colour; alpha passes through
+        imgs = images[..., :3].float().clamp(0, 1)
         F = imgs.shape[0]
 
         # pick the anchor frame
         if anchor == "reference" and reference is not None and reference.shape[0] > 0:
-            anchor_frame = reference[0].float().clamp(0, 1)
+            anchor_frame = reference[0, ..., :3].float().clamp(0, 1)
         elif anchor == "last_frame":
             anchor_frame = imgs[-1]
         else:
@@ -106,7 +108,7 @@ class WanAnchorColorMatchC2C:
             try:
                 import cv2
                 out = self._histogram_match(imgs, anchor_frame, strength, cv2)
-                return (out,)
+                return (torch.cat([out, alpha.to(out)], -1) if rgba else out,)
             except Exception as exc:  # noqa: BLE001
                 log.warning("[WanAnchorColorMatch] histogram unavailable (%s); falling back to mean_std.", exc)
 
@@ -116,7 +118,7 @@ class WanAnchorColorMatchC2C:
         for i in range(F):
             matched = _mean_std_match(imgs[i], ref_mean, ref_std)
             out[i] = (imgs[i] * (1.0 - strength) + matched * strength).clamp(0, 1)
-        return (out,)
+        return (torch.cat([out, alpha.to(out)], -1) if rgba else out,)
 
     @staticmethod
     def _histogram_match(imgs, anchor_frame, strength, cv2):

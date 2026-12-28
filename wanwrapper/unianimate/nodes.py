@@ -210,9 +210,9 @@ def pose_extract(pose_images, ref_image, dwpose_model, height, width, score_thre
                 prev_pose = pose
         except:
             if prev_pose is not None:
-                pose = prev_pose
+                pose = copy.deepcopy(prev_pose)      # its own copy: the fit to the reference scales poses in place
             else:
-                pose = np.zeros_like(img)
+                pose = None                          # nobody in this frame: it is drawn empty
         results_vis.append(pose)
         comfy_pbar.update(1)
 
@@ -221,6 +221,8 @@ def pose_extract(pose_images, ref_image, dwpose_model, height, width, score_thre
             "UniAnimate DWPose Detector: no person was detected in the first frame of 'pose_images', so there is no "
             "pose to build the sequence from. Trim the leading frames that show no full person, or use a clip whose "
             "first frame shows the person clearly (lowering 'score_threshold' can also help).")
+    all_frames = results_vis
+    results_vis = [p for p in all_frames if isinstance(p, dict)]     # the fit below only moves real poses, in place
     bodies = results_vis[0]['bodies']
     faces = results_vis[0]['faces']
     hands = results_vis[0]['hands']
@@ -674,9 +676,12 @@ def pose_extract(pose_images, ref_image, dwpose_model, height, width, score_thre
             results_vis[i]['hands'] += offset[np.newaxis, np.newaxis, :]
 
     dwpose_woface_list = []
-    for i in range(len(results_vis)):
+    for pose in all_frames:
+        if not isinstance(pose, dict):
+            dwpose_woface_list.append(torch.zeros((height, width, 3), dtype=torch.uint8))
+            continue
         #try:
-        dwpose_woface, dwpose_wface = draw_pose(results_vis[i], H=height, W=width, stick_width=stick_width,
+        dwpose_woface, dwpose_wface = draw_pose(pose, H=height, W=width, stick_width=stick_width,
                                                     draw_body=draw_body, draw_hands=draw_hands, hand_keypoint_size=hand_keypoint_size,
                                                     draw_feet=draw_feet, body_keypoint_size=body_keypoint_size, draw_head=draw_head)
         result = torch.from_numpy(dwpose_woface)
@@ -763,11 +768,11 @@ class WanVideoUniAnimateDWPoseDetector:
         #model inference
         height, width = pose_images.shape[1:3]
 
-        pose_np = pose_images.cpu().numpy() * 255
+        pose_np = pose_images[..., :3].cpu().numpy() * 255
         ref_np = None
         if reference_pose_image is not None:
             ref = reference_pose_image
-            ref_np = ref.cpu().numpy() * 255
+            ref_np = ref[..., :3].cpu().numpy() * 255
 
         prev_fuser_state = torch._C._jit_texpr_fuser_enabled()
         torch._C._jit_set_texpr_fuser_enabled(False) # removes warmup delay, may want to enable later
