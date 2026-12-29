@@ -19,6 +19,18 @@ def parse_matrix(matrix_str):
         matrix.append(list(map(float, row.split())))
     return np.array(matrix)
 
+def _video_latent(latents, node_name):
+    """latents["samples"] without its batch axis, or one clear sentence when it is not a (B, C, T, H, W) latent."""
+    samples = latents["samples"].squeeze(0)
+    if samples.ndim != 4:
+        raise ValueError(
+            f"{node_name}: 'latents' must be a Wan video latent shaped (B, C, T, H, W); got shape "
+            f"{tuple(samples.shape) if samples.ndim != 3 else ('(B, C, H, W) image latent ' + str(tuple(samples.shape)))}. "
+            "An image latent (for example from EmptyLatentImage) has no frame axis; connect a 5-D video latent "
+            "such as WanVideo Encode / WanVideo Empty Embeds output or EmptyHunyuanLatentVideo.")
+    return samples
+
+
 class WanVideoReCamMasterDefaultCamera:
     @classmethod
     def INPUT_TYPES(s):
@@ -53,15 +65,14 @@ class WanVideoReCamMasterDefaultCamera:
         with open(camera_data_path, 'r') as file:
             cam_data = json.load(file)
         
-        samples = latents["samples"].squeeze(0)
-        if samples.ndim != 4:
-            raise ValueError(
-                "WanVideo ReCamMaster Default Camera: 'latents' must be a Wan video latent shaped (B, C, T, H, W); got shape "
-                f"{tuple(samples.shape) if samples.ndim != 3 else ('(B, C, H, W) image latent ' + str(tuple(samples.shape)))}. "
-                "An image latent (for example from EmptyLatentImage) has no frame axis; connect a 5-D video latent "
-                "such as WanVideo Encode / WanVideo Empty Embeds output or EmptyHunyuanLatentVideo.")
+        samples = _video_latent(latents, "WanVideo ReCamMaster Default Camera")
         C, T, H, W = samples.shape
         num_frames = (T - 1) * 4 + 1
+        if num_frames > len(cam_data):
+            raise ValueError(
+                f"WanVideo ReCamMaster Default Camera: the built-in camera paths hold {len(cam_data)} frames, but the "
+                f"latent is {num_frames} frames long. Use a clip of at most {len(cam_data)} frames, or WanVideo "
+                "ReCamMaster Generate Orbit Camera, which makes a path of any length.")
 
         camera_type_map = {
             "pan_right": 1,
@@ -106,7 +117,7 @@ class WanVideoReCamMasterGenerateOrbitCamera:
             
             for i in range(num_frames):
                 # Calculate angle from 0 to specified degrees
-                angle = i * degrees / (num_frames - 1)
+                angle = i * degrees / max(1, num_frames - 1)  # one frame: stay at the start
                 angle_rad = np.radians(angle)
                 
                 # Calculate position - circular path around center
@@ -165,7 +176,7 @@ class WanVideoReCamMasterCameraEmbed:
 
     def process(self, camera_poses, latents):
         from einops import rearrange
-        samples = latents["samples"].squeeze(0)
+        samples = _video_latent(latents, "WanVideo ReCamMaster Camera Embed")
         C, T, H, W = samples.shape
         num_frames = (T - 1) * 4 + 1
         

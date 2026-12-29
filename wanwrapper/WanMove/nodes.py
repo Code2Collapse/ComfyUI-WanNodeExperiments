@@ -9,6 +9,8 @@ device = mm.get_torch_device()
 script_directory = os.path.dirname(os.path.abspath(__file__))
 
 VAE_STRIDE = (4, 8, 8)  # t, h, w
+_NO_TRACKS = ("WanVideo Add WanMove Tracks: there are no point tracks. Connect 'track_coords' (for example from the Spline "
+              "Editor, with at least one track drawn) or 'tracks' (a Comfy Tracks output).")
 
 class WanVideoWanDrawWanMoveTracks:
     @classmethod
@@ -86,6 +88,8 @@ class WanVideoAddWanMoveTracks:
 
         if track_coords is not None:
             tracks_data = parse_json_tracks(track_coords)
+            if not tracks_data or not tracks_data[0]:
+                raise ValueError(_NO_TRACKS)
             track_list = [
                 [[track[frame]['x'], track[frame]['y']] for track in tracks_data]
                 for frame in range(len(tracks_data[0]))
@@ -95,6 +99,8 @@ class WanVideoAddWanMoveTracks:
             track = tracks["track_path"]
             if track_mask is None:
                 track_visibility = tracks.get("track_visibility", None)
+        else:
+            raise ValueError(_NO_TRACKS)
         track = track[:num_frames]
 
         num_tracks = track.shape[-2]
@@ -139,7 +145,7 @@ def parse_json_tracks(tracks):
             pass
         else:
             # Unexpected format
-            log.warning(f"Warning: Unexpected track format: {type(tracks_data[0])}")
+            log.warning(f"Warning: Unexpected track format: {type(tracks_data[0]) if tracks_data else 'empty list'}")
 
     except json.JSONDecodeError as e:
         log.warning(f"Error parsing tracks JSON: {e}")
