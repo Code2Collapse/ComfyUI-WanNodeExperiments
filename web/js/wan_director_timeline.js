@@ -288,7 +288,7 @@ function _ensureWdStyles() {
 /* DOM track sidebar overlaid on the canvas's reserved left column */
 .wd-sb{position:absolute;left:0;top:0;height:100%;background:var(--c2c-bg2);border-right:1px solid var(--c2c-border);
   display:flex;flex-direction:column;z-index:3;overflow:hidden;box-sizing:border-box;}
-.wd-sb-ruler{display:flex;align-items:center;padding:0 8px;font-size:9px;color:var(--c2c-dim);letter-spacing:.6px;
+.wd-sb-ruler{display:flex;align-items:center;padding:0 8px;font-size:11px;color:var(--c2c-dim);letter-spacing:.6px;
   border-bottom:1px solid var(--c2c-border);box-sizing:border-box;flex:0 0 auto;}
 .wd-sb-row{position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;
   padding:0 7px 0 12px;border-bottom:1px solid var(--c2c-border);box-sizing:border-box;flex:0 0 auto;overflow:hidden;}
@@ -299,11 +299,11 @@ function _ensureWdStyles() {
 .wd-sb-eye{background:none;border:none;color:var(--acc);cursor:pointer;font-size:12px;padding:0;line-height:1;
   width:16px;text-align:left;flex:0 0 auto;transition:opacity .12s ease;}
 .wd-sb-eye:hover{opacity:.7;}
-.wd-sb-name{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--c2c-fg);letter-spacing:.3px;}
-.wd-sb-row.sm .wd-sb-name{font-size:9.5px;font-weight:500;}
+.wd-sb-name{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--c2c-fg);letter-spacing:.3px;}
+.wd-sb-row.sm .wd-sb-name{font-size:11px;font-weight:500;}
 .wd-sb-g{color:var(--acc);font-size:13px;}
 .wd-sb-row.sm .wd-sb-g{font-size:11px;}
-.wd-sb-pill{align-self:flex-start;display:inline-flex;align-items:center;font-size:8.5px;font-weight:600;
+.wd-sb-pill{align-self:flex-start;display:inline-flex;align-items:center;font-size:11px;font-weight:600;
   padding:1px 7px;border-radius:999px;background:var(--c2c-surface0);border:1px solid var(--c2c-surface1);color:var(--c2c-dim);letter-spacing:.2px;
   max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;}
 .wd-playerbar{display:flex;align-items:center;gap:9px;background:var(--wd-panel);
@@ -322,9 +322,9 @@ function _ensureWdStyles() {
   border-radius:6px;box-sizing:border-box;overflow:visible;transition:border-color .2s ease;
   min-height:74px;flex:0 0 auto;}   /* flex:0 0 auto so the textarea's resized height is held */
 .wd-prompt-wrap:focus-within{border-color:color-mix(in srgb,var(--c2c-blue) 55%,var(--c2c-border) 45%);}
-.wd-plabel{position:absolute;top:6px;left:9px;font-size:9px;font-weight:700;color:var(--wd-dim2);
+.wd-plabel{position:absolute;top:6px;left:9px;font-size:11px;font-weight:700;color:var(--wd-dim2);
   text-transform:uppercase;letter-spacing:.6px;pointer-events:none;user-select:none;z-index:2;}
-.wd-pmeta{position:absolute;top:6px;right:9px;font:9px ui-monospace,monospace;color:var(--wd-dim2);
+.wd-pmeta{position:absolute;top:6px;right:9px;font:11px ui-monospace,monospace;color:var(--wd-dim2);
   pointer-events:none;z-index:2;}
 .wd-parea{display:block;width:100%;box-sizing:border-box;background:transparent;color:var(--wd-fg);
   border:none;padding:22px 9px 9px;resize:vertical;font-size:12px;line-height:1.45;outline:none;
@@ -333,7 +333,7 @@ function _ensureWdStyles() {
 .wd-info{background:var(--c2c-bg2);color:var(--c2c-sub);border:1px solid var(--wd-line);border-radius:6px;
   padding:10px 11px;font-size:11.5px;line-height:1.6;}
 .wd-info b,.wd-info span{color:var(--c2c-fg);font-weight:600;}
-.wd-itag{display:block;font-size:9px;font-weight:700;color:var(--wd-dim2);text-transform:uppercase;
+.wd-itag{display:block;font-size:11px;font-weight:700;color:var(--wd-dim2);text-transform:uppercase;
   letter-spacing:.6px;margin-bottom:6px;}
 .wd-gsrow{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--wd-dim);}
 .wd-gsrow input[type=range]{flex:1 1 auto;accent-color:var(--wd-acc);}
@@ -342,7 +342,7 @@ function _ensureWdStyles() {
 .wd-field:focus{outline:none;border-color:color-mix(in srgb,var(--c2c-blue) 55%,var(--c2c-border) 45%);}
 .wd-menu{position:fixed;z-index:2147483000;background:var(--c2c-bg2);border:1px solid var(--c2c-surface1);border-radius:9px;
   padding:5px;box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:1px;min-width:176px;}
-.wd-menu-head{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--c2c-dim);padding:5px 10px 3px;}
+.wd-menu-head{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--c2c-dim);padding:5px 10px 3px;}
 .wd-menu-btn{display:flex;align-items:center;gap:9px;background:none;border:none;color:var(--c2c-fg);
   font:12px ui-sans-serif,system-ui;text-align:left;padding:7px 10px;border-radius:6px;cursor:pointer;
   transition:background .12s ease;width:100%;box-sizing:border-box;}
@@ -362,11 +362,11 @@ function _ensureWdStyles() {
 .wd-domseg-thumb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
   min-width:100%;min-height:100%;object-fit:cover;pointer-events:none;user-select:none;-webkit-user-drag:none;}
 .wd-domseg-ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  color:var(--c2c-dim);font-size:10px;background:var(--c2c-surface1);pointer-events:none;}
+  color:var(--c2c-dim);font-size:11px;background:var(--c2c-surface1);pointer-events:none;}
 .wd-domseg-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  text-align:center;padding:6px;color:#f5c2e7;font-size:11px;line-height:1.3;background:#2a2436;
+  text-align:center;padding:6px;color:var(--c2c-pink,var(--cu-series-4));font-size:11px;line-height:1.3;background:var(--c2c-surface0);
   overflow:hidden;pointer-events:none;}
-.wd-domseg-prompt{position:absolute;left:0;right:0;bottom:0;padding:3px 7px;font-size:10px;
+.wd-domseg-prompt{position:absolute;left:0;right:0;bottom:0;padding:3px 7px;font-size:11px;
   color:var(--c2c-fg);background:rgba(0,0,0,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   pointer-events:none;}
 .wd-domseg-handle{position:absolute;top:0;bottom:0;width:10px;cursor:ew-resize;z-index:2;}
@@ -374,10 +374,10 @@ function _ensureWdStyles() {
 .wd-domseg-handle:hover{background:rgba(91,157,217,.35);}
 /* DOM segments for the AUDIO / CONTROL-video / automation lanes (2026-07-24 —
    completes the all-tracks DOM conversion the Scene track started). */
-.wd-domseg.aud{background:#1c2b1e;}
-.wd-domseg.vid{background:#242424;}
+.wd-domseg.aud{background:color-mix(in srgb,var(--c2c-green) 14%,var(--c2c-bg3));}
+.wd-domseg.vid{background:var(--c2c-surface0);}
 .wd-domseg-wave,.wd-domseg-film{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
-.wd-domseg-name{position:absolute;left:0;top:0;right:0;padding:2px 5px;font-size:10px;color:var(--c2c-fg);
+.wd-domseg-name{position:absolute;left:0;top:0;right:0;padding:2px 5px;font-size:11px;color:var(--c2c-fg);
   background:rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;}
 .wd-domseg-trim{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--c2c-yellow);
   pointer-events:none;display:none;}
@@ -385,7 +385,7 @@ function _ensureWdStyles() {
 .wd-domseg.pill:hover{opacity:.9;}
 .wd-domseg.pill.selected{opacity:1;border-color:var(--c2c-fg);box-shadow:0 0 0 1px rgba(255,255,255,.35);}
 .wd-domseg-sum{position:absolute;inset:0;display:flex;align-items:center;padding:0 4px;
-  font:8px ui-monospace,monospace;color:rgba(0,0,0,.78);white-space:nowrap;overflow:hidden;pointer-events:none;}
+  font:11px ui-monospace,monospace;color:rgba(0,0,0,.78);white-space:nowrap;overflow:hidden;pointer-events:none;}
 /* DOM playhead: rides ABOVE the seg divs (the canvas-drawn line disappears
    behind opaque DOM segments). */
 .wd-dom-playhead{position:absolute;top:0;bottom:0;width:1.5px;background:var(--c2c-pink);
@@ -393,9 +393,9 @@ function _ensureWdStyles() {
 .wd-hscroll{position:absolute;right:0;bottom:0;height:7px;z-index:7;display:none;
   background:rgba(0,0,0,.35);border-radius:4px;cursor:pointer;}
 .wd-hscroll-thumb{position:absolute;top:1px;bottom:1px;min-width:12px;border-radius:3px;
-  background:var(--c2c-surface2,#6c7086);opacity:.85;cursor:grab;}
-.wd-hscroll-thumb:hover{opacity:1;background:var(--c2c-fg,#cdd6f4);}
-.wd-menu-btn .k{margin-left:auto;padding-left:14px;font:10px ui-monospace,monospace;color:var(--c2c-dim);}
+  background:var(--c2c-surface2);opacity:.85;cursor:grab;}
+.wd-hscroll-thumb:hover{opacity:1;background:var(--c2c-fg);}
+.wd-menu-btn .k{margin-left:auto;padding-left:14px;font:11px ui-monospace,monospace;color:var(--c2c-dim);}
 `;
     document.head.appendChild(el);
 }
@@ -2100,7 +2100,7 @@ class TimelineEditor {
             const pj = textIn(JSON.stringify(seg.params || {}), v => { try { seg.params = JSON.parse(v || "{}"); } catch (_) {} });
             add("Params", pj);
             const hint = document.createElement("div");
-            hint.style.cssText = "font:9px ui-sans-serif;color:var(--c2c-dim);padding-left:78px;";
+            hint.style.cssText = "font:11px ui-sans-serif;color:var(--c2c-dim);padding-left:78px;";
             hint.textContent = "pan→{dx,dy} · zoom→{from,to} · orbit→{radius,deg} · dolly→{dz}";
             wrap.appendChild(hint);
         } else if (def.key === "seedSegments") {
@@ -2385,7 +2385,7 @@ class TimelineEditor {
         ctx.fillRect(0, 0, LANE_X0, RULER_H);
         // Corner label.
         ctx.fillStyle = C.slateMute;
-        ctx.font = "9px ui-sans-serif,system-ui";
+        ctx.font = "11px ui-sans-serif,system-ui";
         ctx.textAlign = "left"; ctx.textBaseline = "middle";
         ctx.fillText(this.displayMode === "frames" ? "FRAME" : "TIME", 8, RULER_H / 2);
 
@@ -2404,7 +2404,7 @@ class TimelineEditor {
         ctx.stroke();
         // Major ticks + labels.
         ctx.fillStyle = C.dim;
-        ctx.font = "10px ui-monospace,monospace";
+        ctx.font = "11px ui-monospace,monospace";
         ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1;
         for (let f = Math.max(0, Math.floor((this.scrollFrames || 0) / step) * step); f <= this.visualDurFrames + step; f += step) {
             const x = this._frameToX(f);
@@ -2880,7 +2880,7 @@ class TimelineEditor {
                 }
             } else {
                 ctx.fillStyle = C.slateMute;
-                ctx.font = "10px ui-sans-serif";
+                ctx.font = "11px ui-sans-serif";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText("decoding video…", filmCvs.width / 2, filmCvs.height / 2);
@@ -2988,13 +2988,13 @@ class TimelineEditor {
                 ctx.fillStyle = color; ctx.font = "13px ui-sans-serif,system-ui";
                 ctx.textAlign = "left"; ctx.textBaseline = "middle";
                 ctx.fillText(meta.glyph, 24, r.top + 13);
-                ctx.fillStyle = C.fg; ctx.font = "600 10px ui-sans-serif,system-ui";
+                ctx.fillStyle = C.fg; ctx.font = "600 11px ui-sans-serif,system-ui";
                 ctx.fillText(meta.name, 8, r.top + 30);
             } else {
-                ctx.fillStyle = color; ctx.font = "10px ui-sans-serif,system-ui";
+                ctx.fillStyle = color; ctx.font = "11px ui-sans-serif,system-ui";
                 ctx.textAlign = "left"; ctx.textBaseline = "middle";
                 ctx.fillText(meta.glyph, 24, cy);
-                ctx.fillStyle = C.subtext1; ctx.font = "9px ui-sans-serif,system-ui";
+                ctx.fillStyle = C.subtext1; ctx.font = "11px ui-sans-serif,system-ui";
                 ctx.fillText(meta.name, 34, cy);
             }
             ctx.globalAlpha = 1;
@@ -3034,7 +3034,7 @@ class TimelineEditor {
         ctx.moveTo(cx, cy - 6); ctx.lineTo(cx, cy + 6);
         ctx.stroke();
         ctx.fillStyle = "rgba(160,172,205,0.7)";
-        ctx.font = "10px ui-sans-serif,system-ui,sans-serif";
+        ctx.font = "11px ui-sans-serif,system-ui,sans-serif";
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(kind === "audio" ? "+ add audio  ·  or drop a file"
                    : kind === "video" ? "+ add video  ·  or drop a clip"
@@ -3072,7 +3072,7 @@ class TimelineEditor {
                 ctx.fillStyle = C.surface1Alt;
                 ctx.fillRect(x1, y, w, h);
                 ctx.fillStyle = C.slateMute;
-                ctx.font = "10px ui-sans-serif";
+                ctx.font = "11px ui-sans-serif";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "middle";
                 ctx.fillText("(loading)", x1 + w / 2, y + h / 2);
@@ -3137,7 +3137,7 @@ class TimelineEditor {
             // Filename label
             if (w > 40) {
                 ctx.fillStyle = C.fg;
-                ctx.font = "10px ui-sans-serif";
+                ctx.font = "11px ui-sans-serif";
                 ctx.textAlign = "left";
                 ctx.textBaseline = "top";
                 let n = seg.fileName || seg.audioFile || "audio";
@@ -3166,7 +3166,7 @@ class TimelineEditor {
                 ctx.fillStyle = C.surface1Alt;
                 ctx.fillRect(x1, y, w, h);
                 ctx.fillStyle = C.slateMute;
-                ctx.font = "10px ui-sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+                ctx.font = "11px ui-sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
                 ctx.fillText("decoding video…", x1 + w / 2, y + h / 2);
             }
             // Title bar (film glyph + filename)
@@ -3174,7 +3174,7 @@ class TimelineEditor {
                 ctx.fillStyle = "rgba(0,0,0,0.55)";
                 ctx.fillRect(x1, y, w, 14);
                 ctx.fillStyle = C.fg;
-                ctx.font = "10px ui-sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+                ctx.font = "11px ui-sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
                 let n = "🎞 " + (seg.fileName || seg.videoFile || "video");
                 const maxW = w - 6;
                 if (ctx.measureText(n).width > maxW) {
