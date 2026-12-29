@@ -25,7 +25,9 @@ All tensors follow ComfyUI standards: IMAGE [B,H,W,C] float 0-1,
 MASK [B,H,W], AUDIO {"waveform": [B,C,S], "sample_rate": int}.
 """
 
+import contextlib
 import os
+import shutil
 import sys
 import logging
 import tempfile
@@ -65,6 +67,43 @@ def _progress(node_id, step, pct, label):
         )
     except Exception:  # noqa: BLE001 — progress must never break inference
         pass
+
+
+@contextlib.contextmanager
+def _ffmpeg_on_path(work_dir, node_label):
+    """L9.485: audio-separator and demucs start a program called exactly "ffmpeg". When it is not on PATH, the copy that
+    ships with the imageio-ffmpeg package (its file name carries a version) is made visible under that name in
+    ``work_dir`` for this call only; PATH is put back afterwards. Nothing is installed or downloaded."""
+    if shutil.which("ffmpeg"):
+        yield
+        return
+    try:
+        import imageio_ffmpeg
+        exe = imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception as exc:  # noqa: BLE001 - package absent, or it found no binary
+        raise RuntimeError(
+            f"{node_label} needs ffmpeg and none was found. Install ffmpeg and add it to PATH, or run: "
+            f"\"{sys.executable}\" -m pip install imageio-ffmpeg   then restart ComfyUI."
+        ) from exc
+    link_dir = os.path.join(work_dir, "ffmpeg_bin")
+    os.makedirs(link_dir, exist_ok=True)
+    target = os.path.join(link_dir, "ffmpeg.exe" if os.name == "nt" else "ffmpeg")
+    for place in (os.symlink, os.link, shutil.copy2):  # Windows often allows only the copy
+        try:
+            place(exe, target)
+            break
+        except OSError:
+            if place is shutil.copy2:
+                raise
+    old = os.environ.get("PATH")
+    os.environ["PATH"] = link_dir + (os.pathsep + old if old else "")
+    try:
+        yield
+    finally:
+        if old is None:
+            os.environ.pop("PATH", None)
+        else:
+            os.environ["PATH"] = old
 
 
 def _audio_to_wav(audio, path):
@@ -181,10 +220,11 @@ class WNE_AdvancedAudioSeparator:
             mix = os.path.join(td, "mix.wav")
             _audio_to_wav(audio, mix)
 
-            if model == "htdemucs_v4":
-                vocals, inst = self._run_demucs(mix, td, unique_id)
-            else:
-                vocals, inst = self._run_audio_separator(model, mix, td, unique_id)
+            with _ffmpeg_on_path(td, "Advanced Audio Separator"):
+                if model == "htdemucs_v4":
+                    vocals, inst = self._run_demucs(mix, td, unique_id)
+                else:
+                    vocals, inst = self._run_audio_separator(model, mix, td, unique_id)
 
             v = _wav_to_audio(vocals, sr)
             i = _wav_to_audio(inst, sr) if inst else {"waveform": torch.zeros_like(v["waveform"]),
